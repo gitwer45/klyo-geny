@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, CheckCircle2, TrendingUp, Wallet } from 'lucide-react';
+import { motion } from 'motion/react';
 import { apiFetch } from '../../api/client';
 import type { KlyoOrder } from '../../shared/types';
 import { formatXaf } from '../common/StatusBadge';
 import { HorizontalBreakdownList, OperatorSplitBar } from '../common/FintechCharts';
-import { EmptyState, MetricCard, TableSkeleton } from '../common/SurfacePrimitives';
+import { EmptyState, MetricCard, PageBanner, TableSkeleton } from '../common/SurfacePrimitives';
 
 export function ResellerStatsView() {
   const [orders, setOrders] = useState<KlyoOrder[]>([]);
@@ -59,41 +60,77 @@ export function ResellerStatsView() {
   const orangeAmount = orangeOrders.reduce((s, o) => s + o.customer_price_sent_to_geny, 0);
   const successRate = orders.length > 0 ? Math.round((succeeded.length / orders.length) * 100) : 0;
 
+  const kpis = [
+    {
+      key: 'margin',
+      variant: 'hero' as const,
+      icon: TrendingUp,
+      label: 'Marge commerciale estimée',
+      value: formatXaf(estimatedMargin),
+      footnote: 'Sur ventes avec prix final saisi',
+    },
+    {
+      key: 'rate',
+      variant: 'default' as const,
+      icon: CheckCircle2,
+      label: 'Taux de réussite',
+      value: `${successRate}%`,
+      footnote: `${succeeded.length} réussie(s) sur ${orders.length}`,
+    },
+    {
+      key: 'paid',
+      variant: 'default' as const,
+      icon: Wallet,
+      label: 'Total payé à Geny',
+      value: formatXaf(totalPaidToGeny),
+      footnote: 'Débit Mobile Money cumulé',
+    },
+    {
+      key: 'declared',
+      variant: 'default' as const,
+      icon: BarChart3,
+      label: 'Ventes clients déclarées',
+      value: formatXaf(totalDeclared),
+      footnote: `${declaredCount} vente(s) renseignée(s)`,
+    },
+  ];
+
   return (
     <div className="space-y-6 klyo-view-enter">
+      <PageBanner
+        icon={BarChart3}
+        title="Statistiques de ventes"
+        subtitle="Performance commerciale, taux de réussite Mobile Money et répartition par forfait."
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          variant="hero"
-          icon={TrendingUp}
-          label="Marge commerciale estimée"
-          value={formatXaf(estimatedMargin)}
-          footnote="Sur ventes avec prix final saisi"
-        />
-        <MetricCard
-          icon={CheckCircle2}
-          label="Taux de réussite"
-          value={`${successRate}%`}
-          footnote={`${succeeded.length} réussie(s) sur ${orders.length}`}
-        />
-        <MetricCard
-          icon={Wallet}
-          label="Total payé à Geny"
-          value={formatXaf(totalPaidToGeny)}
-          footnote="Débit Mobile Money cumulé"
-        />
-        <MetricCard
-          icon={BarChart3}
-          label="Ventes clients déclarées"
-          value={formatXaf(totalDeclared)}
-          footnote={`${declaredCount} vente(s) renseignée(s)`}
-        />
+        {kpis.map((card, i) => (
+          <motion.div
+            key={card.key}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: i * 0.045, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <MetricCard
+              variant={card.variant}
+              icon={card.icon}
+              label={card.label}
+              value={card.value}
+              footnote={card.footnote}
+            />
+          </motion.div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">Volume par forfait</h2>
-            <span className="text-xs text-slate-500 tabular-nums">{byPlan.size} forfait(s)</span>
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Volume par forfait
+            </h2>
+            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {byPlan.size} forfait(s)
+            </span>
           </div>
           {byPlan.size === 0 ? (
             <EmptyState
@@ -117,11 +154,13 @@ export function ResellerStatsView() {
         </section>
 
         <section className="klyo-panel p-5 sm:p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-3.5 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="border-b border-slate-100 dark:border-slate-800/80 pb-3.5 flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Répartition par opérateur Mobile Money
             </h2>
-            <span className="text-xs text-slate-500 tabular-nums">{succeeded.length} réussie(s)</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {succeeded.length} réussie(s)
+            </span>
           </div>
           <OperatorSplitBar
             mtnCount={mtnOrders.length}

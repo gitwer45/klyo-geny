@@ -126,11 +126,11 @@ export default function App() {
 
   if (bootLoading) {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-[#0B1F3A] text-white font-display font-bold text-base flex items-center justify-center shadow-sm">
+      <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#080E1A] flex flex-col items-center justify-center gap-3.5">
+        <div className="w-11 h-11 rounded-xl bg-[#0B1F3A] dark:bg-[#2563EB] text-white font-display font-bold text-lg flex items-center justify-center shadow-md">
           K
         </div>
-        <p className="text-xs font-medium text-slate-500">Chargement de l’espace sécurisé…</p>
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Chargement de l’espace sécurisé…</p>
       </div>
     );
   }

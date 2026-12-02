@@ -7,27 +7,27 @@ const STATUS_META: Record<
 > = {
   pending: {
     label: 'En attente',
-    textClass: 'text-amber-700',
+    textClass: 'text-amber-700 dark:text-amber-400',
     Icon: Clock,
   },
   succeeded: {
     label: 'Réussie',
-    textClass: 'text-emerald-700',
+    textClass: 'text-emerald-700 dark:text-emerald-400',
     Icon: CheckCircle2,
   },
   failed: {
     label: 'Échouée',
-    textClass: 'text-rose-700',
+    textClass: 'text-rose-700 dark:text-rose-400',
     Icon: XCircle,
   },
   expired: {
     label: 'Expirée',
-    textClass: 'text-slate-500',
+    textClass: 'text-slate-500 dark:text-slate-400',
     Icon: Ban,
   },
   refunded: {
     label: 'Remboursée',
-    textClass: 'text-[#1D4ED8]',
+    textClass: 'text-[#1D4ED8] dark:text-blue-400',
     Icon: RotateCcw,
   },
 };
@@ -45,12 +45,12 @@ export function OrderStatusLabel({ status }: { status: OrderStatus }) {
 
 export function AccountStatusLabel({ status }: { status: 'active' | 'suspended' }) {
   return status === 'active' ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span>Actif</span>
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 whitespace-nowrap">
       <Ban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span>Suspendu</span>
     </span>

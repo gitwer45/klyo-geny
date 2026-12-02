@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Webhook } from 'lucide-react';
 import { apiFetch, ApiError } from '../../api/client';
 import type { KlyoRealtimeEvent, WebhookEventRecord } from '../../shared/types';
 import { formatUnixDate } from '../common/StatusBadge';
-import { AlertBanner, EmptyState } from '../common/SurfacePrimitives';
+import { AlertBanner, EmptyState, PageBanner } from '../common/SurfacePrimitives';
 
 interface WebhooksResponse {
   webhook: {
@@ -111,16 +112,22 @@ export function WebhooksView({
 
   return (
     <div className="space-y-6 klyo-view-enter">
+      <PageBanner
+        icon={Webhook}
+        title="Webhooks temps réel"
+        subtitle="Configurez l’URL HTTPS signée HMAC pour recevoir instantanément les confirmations de paiement."
+      />
+
       <form onSubmit={handleSaveWebhook} className="klyo-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
           <div>
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Webhook Geny / Luna (HTTPS)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Récepteur <code className="font-mono text-[#0B1F3A]">POST /api/webhooks/geny</code> · Signature HMAC via{' '}
-              <code className="font-mono text-[#0B1F3A]">Geny-Signature</code> /{' '}
-              <code className="font-mono text-[#0B1F3A]">Luna-Signature</code>.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Récepteur <code className="font-mono text-[#0B1F3A] dark:text-white">POST /api/webhooks/geny</code> · Signature HMAC via{' '}
+              <code className="font-mono text-[#0B1F3A] dark:text-white">Geny-Signature</code> /{' '}
+              <code className="font-mono text-[#0B1F3A] dark:text-white">Luna-Signature</code>.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -132,26 +139,32 @@ export function WebhooksView({
             <button
               type="button"
               onClick={handleTestPing}
-              className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[#0B1F3A] bg-[#EFF4FF] hover:bg-blue-100 rounded-[10px] whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-blue-300 bg-[#EFF4FF] dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 rounded-[10px] whitespace-nowrap transition-colors"
             >
               Envoyer ping test
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-100 pb-3">
-          <span className="text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-100 dark:border-slate-800/80 pb-3">
+          <span className="text-slate-600 dark:text-slate-400">
             Secret HMAC serveur :{' '}
-            <strong className={data.webhook_secret_configured ? 'text-emerald-700' : 'text-amber-700'}>
+            <strong
+              className={
+                data.webhook_secret_configured
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-400'
+              }
+            >
               {data.webhook_secret_configured ? 'Configuré' : 'À renseigner (GENY_WEBHOOK_SECRET)'}
             </strong>
           </span>
           {data.suggested_webhook_url ? (
-            <span className="font-mono text-[11px] text-slate-500 truncate max-w-full">
+            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-full">
               {data.suggested_webhook_url}
             </span>
           ) : (
-            <span className="text-[11px] text-amber-800">
+            <span className="text-[11px] text-amber-800 dark:text-amber-300">
               URL publique HTTPS requise pour recevoir les webhooks.
             </span>
           )}
@@ -162,7 +175,7 @@ export function WebhooksView({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
           <div className="md:col-span-8">
-            <label htmlFor="wh-url" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="wh-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               URL HTTPS publique de réception
             </label>
             <input
@@ -176,12 +189,12 @@ export function WebhooksView({
             />
           </div>
           <div className="md:col-span-2 flex items-center pb-2.5">
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="rounded border-slate-300 text-[#0B1F3A]"
+                className="rounded border-slate-300 dark:border-slate-700 text-[#0B1F3A] dark:text-blue-500"
               />
               Actif
             </label>
@@ -196,8 +209,8 @@ export function WebhooksView({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80">
-            <h3 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+            <h3 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Webhooks vérifiés par KLYO
             </h3>
           </div>
@@ -214,15 +227,17 @@ export function WebhooksView({
                     <th className="py-2.5 px-4 text-right">Reçu</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {data.local_webhook_events.map((ev) => (
-                    <tr key={ev.geny_event_id} className="hover:bg-[#FAFBFD] transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-700">{ev.geny_event_id}</td>
-                      <td className="py-3 px-4 font-mono text-[#0B1F3A]">{ev.event_type}</td>
-                      <td className="py-3 px-4 text-slate-700">
+                    <tr key={ev.geny_event_id} className="klyo-row-hover">
+                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300">
+                        {ev.geny_event_id}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[#0B1F3A] dark:text-white">{ev.event_type}</td>
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
                         {ev.signature_valid ? 'Valide' : 'Invalide'} · {ev.processing_status}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {formatUnixDate(ev.received_at)}
                       </td>
                     </tr>
@@ -234,8 +249,10 @@ export function WebhooksView({
         </section>
 
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80">
-            <h3 className="font-display text-sm font-semibold text-[#0B1F3A]">Événements côté Geny</h3>
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+            <h3 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Événements côté Geny
+            </h3>
           </div>
           {data.geny_events.length === 0 ? (
             <EmptyState title="Aucun événement émis" />
@@ -250,16 +267,16 @@ export function WebhooksView({
                     <th className="py-2.5 px-4 text-right">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {data.geny_events.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-[#FAFBFD] transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-700">{ev.id}</td>
-                      <td className="py-3 px-4 font-mono text-[#0B1F3A]">{ev.type}</td>
-                      <td className="py-3 px-4 text-slate-700">
+                    <tr key={ev.id} className="klyo-row-hover">
+                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300">{ev.id}</td>
+                      <td className="py-3 px-4 font-mono text-[#0B1F3A] dark:text-white">{ev.type}</td>
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
                         {ev.delivery?.status || '—'}{' '}
                         {ev.delivery?.last_status ? `(${ev.delivery.last_status})` : ''}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {formatUnixDate(ev.created_at)}
                       </td>
                     </tr>

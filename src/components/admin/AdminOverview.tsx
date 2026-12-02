@@ -203,14 +203,14 @@ export function AdminOverview({
         <section className="klyo-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+              <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
                 Activité des 7 derniers jours
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Volume encaissé et marge nette générée par jour
               </p>
             </div>
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {integration.livemode ? 'Production' : 'Sandbox'}
             </span>
           </div>
@@ -220,12 +220,12 @@ export function AdminOverview({
 
         <section className="klyo-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="space-y-4">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] border-b border-slate-100 pb-3.5">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
               Opérateurs &amp; résilience
             </h2>
             <OperatorSplitBar mtnCount={summary.mtn_count} orangeCount={summary.orange_count} compact />
             {geny_account && (
-              <div className="border-t border-slate-100 pt-3.5">
+              <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3.5">
                 <QuotaProgressMeter
                   label="Commandes directes aujourd’hui"
                   used={geny_account.limits.direct_opened_today}
@@ -233,30 +233,30 @@ export function AdminOverview({
                 />
               </div>
             )}
-            <div className="grid grid-cols-3 border border-slate-200/80 rounded-xl divide-x divide-slate-200/80 bg-[#F8FAFC] text-xs tabular-nums">
+            <div className="grid grid-cols-3 border border-slate-200/80 dark:border-slate-800 rounded-xl divide-x divide-slate-200/80 dark:divide-slate-800 bg-[#F8FAFC] dark:bg-[#152036] text-xs tabular-nums">
               <div className="px-3 py-2">
-                <span className="text-[11px] text-slate-500 block">Réussies</span>
-                <strong className="font-mono text-emerald-700">{summary.succeeded}</strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Réussies</span>
+                <strong className="font-mono text-emerald-700 dark:text-emerald-400">{summary.succeeded}</strong>
               </div>
               <div className="px-3 py-2">
-                <span className="text-[11px] text-slate-500 block">En attente</span>
-                <strong className="font-mono text-amber-700">{summary.pending}</strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">En attente</span>
+                <strong className="font-mono text-amber-700 dark:text-amber-400">{summary.pending}</strong>
               </div>
               <div className="px-3 py-2">
-                <span className="text-[11px] text-slate-500 block">Échecs</span>
-                <strong className="font-mono text-slate-700">{summary.failed + summary.expired}</strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Échecs</span>
+                <strong className="font-mono text-slate-700 dark:text-slate-300">{summary.failed + summary.expired}</strong>
               </div>
             </div>
           </div>
 
           {resilience && (
-            <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A]">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+            <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] dark:text-white">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 {resilience.db_engine === 'postgresql' ? 'PostgreSQL' : 'SQLite'} ·{' '}
                 {resilience.catalog_cache_exists ? `${resilience.catalog_cache_plans_count} forfaits` : 'Cache vide'}
               </span>
-              <span className="font-mono text-[11px] text-slate-500">
+              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                 {resilience.circuit_state === 'closed' ? 'API nominale' : resilience.circuit_state}
               </span>
             </div>
@@ -266,56 +266,56 @@ export function AdminOverview({
 
       {/* Financial Clarification */}
       <section className="klyo-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
             {isDistributorView
               ? 'Ventilation financière distributeur'
               : 'Comptabilité Geny vs déclaratif revendeurs'}
           </h2>
-          <Activity className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          <Activity className="w-4 h-4 text-slate-400 dark:text-slate-500" aria-hidden="true" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-0 sm:divide-x divide-slate-200/80 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-0 sm:divide-x divide-slate-200/80 dark:divide-slate-800 text-sm">
           <div className="sm:pr-6 space-y-2.5">
-            <p className="text-xs font-semibold text-[#0B1F3A]">
+            <p className="text-xs font-semibold text-[#0B1F3A] dark:text-white">
               {isDistributorView ? 'Espace distributeur' : 'Données certifiées Geny'}
             </p>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Base fournisseur</span>
-              <span className="font-mono text-[#0B1F3A] tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400">Base fournisseur</span>
+              <span className="font-mono text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                 {formatXaf(summary.total_wholesale_xaf)}
               </span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Facturé aux clients</span>
-              <span className="font-mono text-[#0B1F3A] tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400">Facturé aux clients</span>
+              <span className="font-mono text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                 {formatXaf(summary.total_customer_price_sent_xaf)}
               </span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">
+              <span className="text-slate-500 dark:text-slate-400">
                 {isDistributorView ? 'Solde net (retraits 24h/24)' : 'Earnings partenaire'}
               </span>
-              <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {formatXaf(primaryBalance)}
               </span>
             </div>
           </div>
 
           <div className="sm:pl-6 space-y-2.5">
-            <p className="text-xs font-semibold text-[#0B1F3A]">Déclaratif revendeurs</p>
+            <p className="text-xs font-semibold text-[#0B1F3A] dark:text-white">Déclaratif revendeurs</p>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">CA déclaré aux clients</span>
-              <span className="font-mono text-[#0B1F3A] tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400">CA déclaré aux clients</span>
+              <span className="font-mono text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                 {formatXaf(summary.total_declared_reseller_sales_xaf)}
               </span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Marge commerciale estimée</span>
-              <span className="font-mono text-[#0B1F3A] tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400">Marge commerciale estimée</span>
+              <span className="font-mono text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                 {formatXaf(summary.total_estimated_reseller_margin_xaf)}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 pt-1">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 pt-1">
               Suivi interne hors flux automatisé Geny.
             </p>
           </div>
@@ -325,8 +325,10 @@ export function AdminOverview({
       {/* Recent Webhooks & Geny Sync Calls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">Derniers webhooks reçus</h2>
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Derniers webhooks reçus
+            </h2>
           </div>
           {recent_webhook_events.length === 0 ? (
             <EmptyState title="Aucun webhook reçu" description="Les événements signés apparaîtront ici en temps réel." />
@@ -341,13 +343,15 @@ export function AdminOverview({
                     <th className="py-2.5 px-4 text-right">Reçu</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {recent_webhook_events.map((ev) => (
-                    <tr key={ev.geny_event_id} className="hover:bg-[#FAFBFD] transition-colors">
-                      <td className="py-3 px-4 font-mono text-[#0B1F3A]">{ev.event_type}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{ev.order_ref || '—'}</td>
-                      <td className="py-3 px-4 text-slate-700">{ev.processing_status}</td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                    <tr key={ev.geny_event_id} className="klyo-row-hover">
+                      <td className="py-3 px-4 font-mono text-[#0B1F3A] dark:text-white">{ev.event_type}</td>
+                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
+                        {ev.order_ref || '—'}
+                      </td>
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{ev.processing_status}</td>
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {formatUnixDate(ev.received_at)}
                       </td>
                     </tr>
@@ -359,8 +363,10 @@ export function AdminOverview({
         </section>
 
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">Derniers appels API</h2>
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Derniers appels API
+            </h2>
           </div>
           {recent_sync_logs.length === 0 ? (
             <EmptyState title="Aucun appel enregistré" description="Le journal des requêtes API apparaîtra ici." />
@@ -375,13 +381,17 @@ export function AdminOverview({
                     <th className="py-2.5 px-4 text-right">Durée</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {recent_sync_logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#FAFBFD] transition-colors">
-                      <td className="py-3 px-4 font-mono text-[#0B1F3A]">{log.operation}</td>
-                      <td className="py-3 px-4 font-mono text-slate-700 tabular-nums">{log.http_status}</td>
-                      <td className="py-3 px-4 font-mono text-slate-500">{log.request_id || '—'}</td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                    <tr key={log.id} className="klyo-row-hover">
+                      <td className="py-3 px-4 font-mono text-[#0B1F3A] dark:text-white">{log.operation}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                        {log.http_status}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400">
+                        {log.request_id || '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {log.duration_ms} ms
                       </td>
                     </tr>

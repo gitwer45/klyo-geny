@@ -3,7 +3,7 @@ import { Bot, Check, Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '../../api/client';
 import type { BotConfigRecord, PartnerApiKeyRecord } from '../../shared/types';
 import { formatUnixDate } from '../common/StatusBadge';
-import { AlertBanner } from '../common/SurfacePrimitives';
+import { AlertBanner, PageBanner } from '../common/SurfacePrimitives';
 
 export function AutomationView() {
   const [keys, setKeys] = useState<PartnerApiKeyRecord[]>([]);
@@ -119,16 +119,22 @@ export function AutomationView() {
 
   return (
     <div className="space-y-6 klyo-view-enter">
+      <PageBanner
+        icon={Bot}
+        title="Bots & API Marque Blanche"
+        subtitle="Automatisez la vente sur Telegram et générez des clés API pour vos sites et intégrations."
+      />
+
       {feedback && <AlertBanner tone="success">{feedback}</AlertBanner>}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Telegram BotFather Automation */}
         <form onSubmit={handleSaveTelegram} className="klyo-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
-              <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+              <Bot className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+              <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
                 Bot Telegram (BotFather)
               </h2>
             </div>
@@ -136,10 +142,10 @@ export function AutomationView() {
               <span
                 className={`text-[11px] font-mono font-semibold ${
                   tgBot.status === 'running'
-                    ? 'text-emerald-700'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : tgBot.status === 'error'
-                    ? 'text-rose-700'
-                    : 'text-slate-500'
+                    ? 'text-rose-700 dark:text-rose-400'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {tgBot.bot_username || 'Bot'} · {tgBot.status}
@@ -147,8 +153,8 @@ export function AutomationView() {
             )}
           </div>
 
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Connectez votre token <code className="font-mono text-[#0B1F3A]">@BotFather</code> pour automatiser la vente, le paiement et la remise des codes 24h/24.
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Connectez votre token <code className="font-mono text-[#0B1F3A] dark:text-white">@BotFather</code> pour automatiser la vente, le paiement et la remise des codes 24h/24.
           </p>
 
           {envTelegram && !tgBot && (
@@ -158,7 +164,7 @@ export function AutomationView() {
           {tgBot?.last_error && <AlertBanner tone="error">{tgBot.last_error}</AlertBanner>}
 
           <div>
-            <label htmlFor="tg-token" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="tg-token" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Token BotFather {tgBot?.has_token ? '(laisser vide pour conserver)' : ''}
             </label>
             <input
@@ -172,7 +178,7 @@ export function AutomationView() {
           </div>
 
           <div>
-            <label htmlFor="tg-welcome" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="tg-welcome" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Message d’accueil (/start)
             </label>
             <textarea
@@ -186,7 +192,7 @@ export function AutomationView() {
           </div>
 
           <div>
-            <label htmlFor="tg-support" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="tg-support" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Contact support client
             </label>
             <input
@@ -199,12 +205,12 @@ export function AutomationView() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={tgEnabled}
               onChange={(e) => setTgEnabled(e.target.checked)}
-              className="rounded border-slate-300 text-[#0B1F3A]"
+              className="rounded border-slate-300 dark:border-slate-700 text-[#0B1F3A] dark:text-blue-500"
             />
             Activer les ventes automatiques sur Telegram
           </label>
@@ -216,22 +222,22 @@ export function AutomationView() {
 
         {/* White-Label Partner API Keys */}
         <section className="klyo-panel p-5 sm:p-6 space-y-5">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3.5">
-            <KeyRound className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+            <KeyRound className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               API Marque Blanche (/api/v1/partner/*)
             </h2>
           </div>
 
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             Générez des clés API pour connecter un site, bot ou application tierce avec vos marges.
           </p>
 
           {createdSecret && (
             <AlertBanner tone="success">
               <p className="font-semibold mb-2">Clé générée (affichée une seule fois) :</p>
-              <div className="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg px-3 py-2">
-                <code className="font-mono text-[#0B1F3A] break-all">{createdSecret.apiKey}</code>
+              <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#0B1221] border border-emerald-200 dark:border-emerald-800/70 rounded-lg px-3 py-2">
+                <code className="font-mono text-[#0B1F3A] dark:text-white break-all">{createdSecret.apiKey}</code>
                 <button
                   type="button"
                   onClick={() => {
@@ -239,7 +245,7 @@ export function AutomationView() {
                     setCopiedKey(true);
                     setTimeout(() => setCopiedKey(false), 2000);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-100 text-emerald-900 rounded shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 rounded shrink-0"
                 >
                   {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey ? 'Copié' : 'Copier'}
@@ -251,10 +257,10 @@ export function AutomationView() {
             </AlertBanner>
           )}
 
-          <form onSubmit={handleCreateKey} className="space-y-3 border-t border-slate-100 pt-4">
+          <form onSubmit={handleCreateKey} className="space-y-3 border-t border-slate-100 dark:border-slate-800/80 pt-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="pk-label" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="pk-label" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                   Nom de l’intégration
                 </label>
                 <input
@@ -268,7 +274,7 @@ export function AutomationView() {
                 />
               </div>
               <div>
-                <label htmlFor="pk-wh" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="pk-wh" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                   Webhook HTTPS (optionnel)
                 </label>
                 <input
@@ -282,12 +288,12 @@ export function AutomationView() {
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={keyLivemode}
                   onChange={(e) => setKeyLivemode(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0B1F3A]"
+                  className="rounded border-slate-300 dark:border-slate-700 text-[#0B1F3A] dark:text-blue-500"
                 />
                 Clé Production (klyo_live_…)
               </label>
@@ -299,12 +305,12 @@ export function AutomationView() {
           </form>
 
           {keys.length > 0 && (
-            <div className="divide-y divide-slate-100 border-t border-slate-100 pt-2">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80 pt-2">
               {keys.map((k) => (
                 <div key={k.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#0B1F3A] truncate">{k.label}</p>
-                    <p className="font-mono text-slate-500 text-[11px]">
+                    <p className="font-semibold text-[#0B1F3A] dark:text-white truncate">{k.label}</p>
+                    <p className="font-mono text-slate-500 dark:text-slate-400 text-[11px]">
                       {k.key_prefix} · {k.livemode ? 'live' : 'test'} · {formatUnixDate(k.created_at)}
                     </p>
                   </div>
@@ -312,7 +318,7 @@ export function AutomationView() {
                     type="button"
                     aria-label="Supprimer la clé"
                     onClick={() => handleRevokeKey(k.id)}
-                    className="p-2 text-slate-400 hover:text-rose-700 rounded-lg transition-colors"
+                    className="p-2 text-slate-400 dark:text-slate-500 hover:text-rose-700 dark:hover:text-rose-400 rounded-lg transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -321,8 +327,8 @@ export function AutomationView() {
             </div>
           )}
 
-          <div className="border-t border-slate-100 pt-3 text-[11px] font-mono text-slate-500 space-y-1">
-            <p className="font-sans font-semibold text-slate-700">Points de terminaison :</p>
+          <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3 text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-1">
+            <p className="font-sans font-semibold text-slate-700 dark:text-slate-300">Points de terminaison :</p>
             <p>GET /api/v1/partner/account · GET /api/v1/partner/plans</p>
             <p>POST /api/v1/partner/orders · GET /api/v1/partner/orders/:ref</p>
             <p>POST /api/v1/partner/codes/lookup · GET /api/v1/partner/ledger</p>

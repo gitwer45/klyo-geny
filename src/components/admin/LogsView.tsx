@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ScrollText } from 'lucide-react';
+import { motion } from 'motion/react';
 import { apiFetch } from '../../api/client';
 import type { AuditLogRecord, GenySyncLogRecord } from '../../shared/types';
 import { formatUnixDate } from '../common/StatusBadge';
-import { EmptyState, TableSkeleton } from '../common/SurfacePrimitives';
+import { EmptyState, PageBanner, TableSkeleton } from '../common/SurfacePrimitives';
 
 export function LogsView() {
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
@@ -20,27 +21,50 @@ export function LogsView() {
       .finally(() => setLoading(false));
   }, []);
 
+  const tabs: Array<{ id: 'audit' | 'sync'; label: string }> = [
+    { id: 'audit', label: `Journaux d’audit (${auditLogs.length})` },
+    { id: 'sync', label: `Appels API (${syncLogs.length})` },
+  ];
+
   return (
-    <div className="space-y-4 klyo-view-enter">
-      <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-[12px] shadow-[0_1px_2px_rgba(11,31,58,0.03)]">
-        <button
-          type="button"
-          onClick={() => setTab('audit')}
-          className={`px-3.5 py-2 text-xs font-semibold rounded-[8px] transition-colors ${
-            tab === 'audit' ? 'bg-[#0B1F3A] text-white' : 'text-slate-600 hover:text-[#0B1F3A]'
-          }`}
-        >
-          Journaux d’audit ({auditLogs.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('sync')}
-          className={`px-3.5 py-2 text-xs font-semibold rounded-[8px] transition-colors ${
-            tab === 'sync' ? 'bg-[#0B1F3A] text-white' : 'text-slate-600 hover:text-[#0B1F3A]'
-          }`}
-        >
-          Appels API ({syncLogs.length})
-        </button>
+    <div className="space-y-5 klyo-view-enter">
+      <PageBanner
+        icon={ScrollText}
+        title="Journaux d’audit & Appels API"
+        subtitle="Traçabilité complète des actions administrateur et des échanges avec l’API Geny."
+      />
+
+      <div
+        className="inline-flex items-center gap-1 p-1 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-[12px] shadow-[0_1px_2px_rgba(11,31,58,0.03)]"
+        role="tablist"
+        aria-label="Sélection du journal"
+      >
+        {tabs.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.id)}
+              className={`relative px-3.5 py-2 text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap ${
+                active
+                  ? 'text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1F3A] dark:hover:text-white'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="klyo-logs-tab"
+                  transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  className="absolute inset-0 rounded-[8px] bg-[#0B1F3A] dark:bg-[#2563EB] shadow-xs"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="klyo-panel overflow-hidden">
@@ -61,20 +85,20 @@ export function LogsView() {
                     <th className="py-2.5 px-4">Détails</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#FAFBFD] transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                    <tr key={log.id} className="klyo-row-hover">
+                      <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {formatUnixDate(log.created_at)}
                       </td>
-                      <td className="py-3 px-4 text-[#0B1F3A]">
+                      <td className="py-3 px-4 text-[#0B1F3A] dark:text-white">
                         {log.actor_name || 'Système'} {log.actor_role ? `(${log.actor_role})` : ''}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[#1D4ED8]">{log.action}</td>
-                      <td className="py-3 px-4 font-mono text-slate-700">
+                      <td className="py-3 px-4 font-mono text-[#1D4ED8] dark:text-blue-400">{log.action}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300">
                         {log.target_type}:{log.target_id}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-500 max-w-md truncate">
+                      <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400 max-w-md truncate">
                         {log.metadata_sanitized}
                       </td>
                     </tr>
@@ -98,17 +122,23 @@ export function LogsView() {
                   <th className="py-2.5 px-4 text-right">Latence</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {syncLogs.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#FAFBFD] transition-colors">
-                    <td className="py-3 px-4 font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                  <tr key={s.id} className="klyo-row-hover">
+                    <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                       {formatUnixDate(s.created_at)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[#0B1F3A]">{s.operation}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums">{s.http_status}</td>
-                    <td className="py-3 px-4 font-mono text-rose-700">{s.geny_error_code || '—'}</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">{s.request_id || '—'}</td>
-                    <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-[#0B1F3A] dark:text-white">{s.operation}</td>
+                    <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                      {s.http_status}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-rose-700 dark:text-rose-400">
+                      {s.geny_error_code || '—'}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
+                      {s.request_id || '—'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                       {s.duration_ms} ms
                     </td>
                   </tr>

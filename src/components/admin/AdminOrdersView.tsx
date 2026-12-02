@@ -5,7 +5,7 @@ import { apiFetch, ApiError } from '../../api/client';
 import type { KlyoOrder, KlyoRealtimeEvent } from '../../shared/types';
 import { formatUnixDate, formatXaf, OrderStatusLabel } from '../common/StatusBadge';
 import { OperatorLabel } from '../common/KlyoLogo';
-import { AlertBanner, EmptyState, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
+import { AlertBanner, EmptyState, PageBanner, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
 
 export function AdminOrdersView({
   canHandleIncidents,
@@ -83,6 +83,17 @@ export function AdminOrdersView({
 
   return (
     <div className="space-y-5 klyo-view-enter">
+      <PageBanner
+        icon={ShoppingCart}
+        title="Supervision des commandes"
+        subtitle="Inspectez les transactions, forcez une relecture Geny ou auditez un token livré."
+        action={
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            {orders.length} commande(s)
+          </span>
+        }
+      />
+
       <div className="klyo-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <input
@@ -148,24 +159,28 @@ export function AdminOrdersView({
                     <th className="py-2.5 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
                   {orders.map((o) => (
                     <tr
                       key={o.order_ref}
-                      className={`hover:bg-[#FAFBFD] transition-colors ${
-                        selected?.order_ref === o.order_ref ? 'bg-[#EFF4FF]/65' : ''
+                      className={`klyo-row-hover ${
+                        selected?.order_ref === o.order_ref
+                          ? 'bg-[#EFF4FF]/65 dark:bg-blue-950/35'
+                          : ''
                       }`}
                     >
-                      <td className="py-3.5 px-4 font-mono text-xs font-medium text-[#0B1F3A]">{o.order_ref}</td>
-                      <td className="py-3.5 px-4 text-xs text-slate-700">{o.reseller_name}</td>
-                      <td className="py-3.5 px-4 text-xs text-slate-700">{o.plan_name}</td>
+                      <td className="py-3.5 px-4 font-mono text-xs font-medium text-[#0B1F3A] dark:text-white">
+                        {o.order_ref}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300">{o.reseller_name}</td>
+                      <td className="py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300">{o.plan_name}</td>
                       <td className="py-3.5 px-4">
                         <OperatorLabel operator={o.operator} />
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                      <td className="py-3.5 px-4 text-right font-mono text-xs text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                         {formatXaf(o.customer_price_sent_to_geny)}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                      <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {formatXaf(o.geny_margin)}
                       </td>
                       <td className="py-3.5 px-4">
@@ -178,7 +193,7 @@ export function AdminOrdersView({
                             setSelected(o);
                             setRevealedToken(null);
                           }}
-                          className="text-xs font-semibold text-[#1D4ED8] hover:text-[#0B1F3A] whitespace-nowrap"
+                          className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:text-[#0B1F3A] dark:hover:text-blue-300 whitespace-nowrap transition-colors"
                         >
                           Inspecter
                         </button>
@@ -191,8 +206,8 @@ export function AdminOrdersView({
           )}
         </div>
 
-        <aside className="lg:col-span-4 klyo-panel p-5 sm:p-6 space-y-4">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] border-b border-slate-100 pb-3.5">
+        <aside className="lg:col-span-4 lg:sticky lg:top-22 klyo-panel p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
             Inspection commande
           </h2>
           <AnimatePresence mode="wait" initial={false}>
@@ -218,86 +233,102 @@ export function AdminOrdersView({
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                 className="space-y-4"
               >
-              <dl className="grid grid-cols-2 gap-y-2.5 text-xs">
-                <dt className="text-slate-500">Order ref</dt>
-                <dd className="text-right font-mono font-medium text-[#0B1F3A]">{selected.order_ref}</dd>
-                <dt className="text-slate-500">Réf. Geny</dt>
-                <dd className="text-right font-mono text-slate-700">{selected.geny_reference || '—'}</dd>
-                <dt className="text-slate-500">Opérateur</dt>
-                <dd className="flex justify-end">
-                  <OperatorLabel operator={selected.operator} />
-                </dd>
-                <dt className="text-slate-500">Payeur</dt>
-                <dd className="text-right font-mono text-[#0B1F3A]">{selected.payer_phone}</dd>
-                <dt className="text-slate-500">Fournisseur</dt>
-                <dd className="text-right font-mono tabular-nums">{formatXaf(selected.wholesale_price)}</dd>
-                <dt className="text-slate-500">Encaissé Geny</dt>
-                <dd className="text-right font-mono font-semibold text-[#0B1F3A] tabular-nums">
-                  {formatXaf(selected.customer_price_sent_to_geny)}
-                </dd>
-                <dt className="text-slate-500">Marge Geny</dt>
-                <dd className="text-right font-mono font-semibold text-emerald-700 tabular-nums">
-                  {formatXaf(selected.geny_margin)}
-                </dd>
-                <dt className="text-slate-500">Déclaré client</dt>
-                <dd className="text-right font-mono tabular-nums">
-                  {formatXaf(selected.reseller_declared_sale_price)}
-                </dd>
-                <dt className="text-slate-500">Request ID</dt>
-                <dd className="text-right font-mono text-slate-500">{selected.request_id || '—'}</dd>
-                <dt className="text-slate-500">Créée le</dt>
-                <dd className="text-right font-mono tabular-nums">{formatUnixDate(selected.created_at)}</dd>
-              </dl>
+                <dl className="grid grid-cols-2 gap-y-2.5 text-xs">
+                  <dt className="text-slate-500 dark:text-slate-400">Order ref</dt>
+                  <dd className="text-right font-mono font-medium text-[#0B1F3A] dark:text-white">
+                    {selected.order_ref}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Réf. Geny</dt>
+                  <dd className="text-right font-mono text-slate-700 dark:text-slate-300">
+                    {selected.geny_reference || '—'}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Opérateur</dt>
+                  <dd className="flex justify-end">
+                    <OperatorLabel operator={selected.operator} />
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Payeur</dt>
+                  <dd className="text-right font-mono text-[#0B1F3A] dark:text-slate-200">
+                    {selected.payer_phone}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Fournisseur</dt>
+                  <dd className="text-right font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                    {formatXaf(selected.wholesale_price)}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Encaissé Geny</dt>
+                  <dd className="text-right font-mono font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+                    {formatXaf(selected.customer_price_sent_to_geny)}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Marge Geny</dt>
+                  <dd className="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {formatXaf(selected.geny_margin)}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Déclaré client</dt>
+                  <dd className="text-right font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                    {formatXaf(selected.reseller_declared_sale_price)}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Request ID</dt>
+                  <dd className="text-right font-mono text-slate-500 dark:text-slate-400">
+                    {selected.request_id || '—'}
+                  </dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Créée le</dt>
+                  <dd className="text-right font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+                    {formatUnixDate(selected.created_at)}
+                  </dd>
+                </dl>
 
-              {selected.failure_code && (
-                <AlertBanner tone="error">
-                  <strong>{selected.failure_code}</strong> : {selected.failure_message}
-                </AlertBanner>
-              )}
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                {canHandleIncidents && (
-                  <RefreshButton
-                    label="Relire Geny"
-                    onRefresh={() => handleRefresh(selected.order_ref)}
-                  />
+                {selected.failure_code && (
+                  <AlertBanner tone="error">
+                    <strong>{selected.failure_code}</strong> : {selected.failure_message}
+                  </AlertBanner>
                 )}
-                {selected.has_token && (
-                  <button
-                    type="button"
-                    onClick={() => handleViewToken(selected.order_ref)}
-                    className="klyo-btn-primary !min-h-[38px]"
-                  >
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    Voir token
-                  </button>
-                )}
-              </div>
 
-              {canHandleIncidents && !selected.livemode && selected.status !== 'succeeded' && (
-                <div className="border-t border-slate-100 pt-3.5 space-y-2">
-                  <p className="text-[11px] font-medium text-slate-500">Simulation sandbox</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(['succeeded', 'failed', 'expired'] as const).map((outcome) => (
-                      <button
-                        key={outcome}
-                        type="button"
-                        onClick={() => handleSimulate(selected.order_ref, outcome)}
-                        className="px-2.5 py-1 text-xs font-mono text-slate-700 border border-slate-300 hover:bg-slate-100 rounded-md transition-colors"
-                      >
-                        {outcome}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {canHandleIncidents && (
+                    <RefreshButton
+                      label="Relire Geny"
+                      onRefresh={() => handleRefresh(selected.order_ref)}
+                    />
+                  )}
+                  {selected.has_token && (
+                    <button
+                      type="button"
+                      onClick={() => handleViewToken(selected.order_ref)}
+                      className="klyo-btn-primary !min-h-[38px]"
+                    >
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                      Voir token
+                    </button>
+                  )}
                 </div>
-              )}
 
-              {revealedToken && (
-                <AlertBanner tone="success">
-                  <p className="font-semibold mb-1">Token audité (consultation journalisée)</p>
-                  <code className="text-xs font-mono font-semibold text-[#0B1F3A] break-all">{revealedToken}</code>
-                </AlertBanner>
-              )}
+                {canHandleIncidents && !selected.livemode && selected.status !== 'succeeded' && (
+                  <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3.5 space-y-2">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Simulation sandbox
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['succeeded', 'failed', 'expired'] as const).map((outcome) => (
+                        <button
+                          key={outcome}
+                          type="button"
+                          onClick={() => handleSimulate(selected.order_ref, outcome)}
+                          className="px-2.5 py-1 text-xs font-mono text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+                        >
+                          {outcome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {revealedToken && (
+                  <AlertBanner tone="success">
+                    <p className="font-semibold mb-1">Token audité (consultation journalisée)</p>
+                    <code className="text-xs font-mono font-semibold text-[#0B1F3A] dark:text-white break-all">
+                      {revealedToken}
+                    </code>
+                  </AlertBanner>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

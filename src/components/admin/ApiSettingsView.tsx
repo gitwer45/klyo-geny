@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, Database, HardDrive, ShieldCheck } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, Database, HardDrive, Settings, ShieldCheck } from 'lucide-react';
 import { apiFetch, ApiError } from '../../api/client';
 import type {
   AppDownloadsConfig,
@@ -9,7 +9,7 @@ import type {
 } from '../../shared/types';
 import { formatUnixDate, formatXaf } from '../common/StatusBadge';
 import { QuotaProgressMeter } from '../common/FintechCharts';
-import { AlertBanner } from '../common/SurfacePrimitives';
+import { AlertBanner, PageBanner } from '../common/SurfacePrimitives';
 
 interface SettingsResponse {
   integration: {
@@ -118,10 +118,16 @@ export function ApiSettingsView() {
 
   return (
     <div className="space-y-6 klyo-view-enter">
+      <PageBanner
+        icon={Settings}
+        title="Paramètres & Intégration Geny"
+        subtitle="Diagnostiquez l’API partenaire, vérifiez le stockage et configurez les liens d’applications clients."
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <section className="klyo-panel p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Configuration serveur Partner API
             </h2>
             <button
@@ -135,34 +141,38 @@ export function ApiSettingsView() {
             </button>
           </div>
           <dl className="grid grid-cols-2 gap-y-3 text-xs">
-            <dt className="text-slate-500">Mode d’intégration</dt>
-            <dd className="text-right font-medium text-[#0B1F3A]">
+            <dt className="text-slate-500 dark:text-slate-400">Mode d’intégration</dt>
+            <dd className="text-right font-medium text-[#0B1F3A] dark:text-white">
               {integration.integration_mode === 'remote' ? 'API distante active' : 'Sandbox intégré'}
             </dd>
-            <dt className="text-slate-500">Environnement</dt>
-            <dd className="text-right font-mono text-[#0B1F3A]">
+            <dt className="text-slate-500 dark:text-slate-400">Environnement</dt>
+            <dd className="text-right font-mono text-[#0B1F3A] dark:text-white">
               {integration.livemode ? 'Production (live)' : 'Test (sandbox)'}
             </dd>
-            <dt className="text-slate-500">Adresse de base</dt>
-            <dd className="text-right font-mono text-slate-700 break-all">{integration.base_url}</dd>
-            <dt className="text-slate-500">Préfixe clé API</dt>
-            <dd className="text-right font-mono text-[#0B1F3A]">{integration.key_prefix || 'Sandbox'}</dd>
-            <dt className="text-slate-500">Secret webhook</dt>
-            <dd className="text-right text-[#0B1F3A]">
+            <dt className="text-slate-500 dark:text-slate-400">Adresse de base</dt>
+            <dd className="text-right font-mono text-slate-700 dark:text-slate-300 break-all">
+              {integration.base_url}
+            </dd>
+            <dt className="text-slate-500 dark:text-slate-400">Préfixe clé API</dt>
+            <dd className="text-right font-mono text-[#0B1F3A] dark:text-white">
+              {integration.key_prefix || 'Sandbox'}
+            </dd>
+            <dt className="text-slate-500 dark:text-slate-400">Secret webhook</dt>
+            <dd className="text-right text-[#0B1F3A] dark:text-slate-200">
               {integration.webhook_secret_configured ? 'Configuré' : 'Non configuré'}
             </dd>
-            <dt className="text-slate-500">Chiffrement tokens</dt>
-            <dd className="text-right text-[#0B1F3A]">
+            <dt className="text-slate-500 dark:text-slate-400">Chiffrement tokens</dt>
+            <dd className="text-right text-[#0B1F3A] dark:text-slate-200">
               {integration.encryption_key_persistent ? 'Clé persistante' : 'Clé éphémère'}
             </dd>
           </dl>
-          <p className="text-[11px] text-slate-500 border-t border-slate-100 pt-3">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80 pt-3">
             Les clés API et secrets HMAC restent strictement isolés côté serveur.
           </p>
         </section>
 
         <section className="klyo-panel p-5 sm:p-6 space-y-4">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] border-b border-slate-100 pb-3.5">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
             Compte partenaire (GET /account)
           </h2>
           {!account ? (
@@ -170,28 +180,30 @@ export function ApiSettingsView() {
           ) : (
             <div className="space-y-4">
               <dl className="grid grid-cols-2 gap-y-3 text-xs">
-                <dt className="text-slate-500">ID partenaire</dt>
-                <dd className="text-right font-mono text-[#0B1F3A]">{account.id}</dd>
-                <dt className="text-slate-500">Nom partenaire</dt>
-                <dd className="text-right font-medium text-[#0B1F3A]">{account.name}</dd>
-                <dt className="text-slate-500">Modes activés</dt>
-                <dd className="text-right text-[#0B1F3A]">
+                <dt className="text-slate-500 dark:text-slate-400">ID partenaire</dt>
+                <dd className="text-right font-mono text-[#0B1F3A] dark:text-white">{account.id}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Nom partenaire</dt>
+                <dd className="text-right font-medium text-[#0B1F3A] dark:text-white">{account.name}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Modes activés</dt>
+                <dd className="text-right text-[#0B1F3A] dark:text-slate-200">
                   {account.modes.direct ? 'Direct' : ''}
                   {account.modes.direct && account.modes.wallet ? ' + ' : ''}
                   {account.modes.wallet ? 'Wallet' : ''}
                 </dd>
-                <dt className="text-slate-500">Solde earnings</dt>
-                <dd className="text-right font-mono font-semibold text-emerald-700 tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Solde earnings</dt>
+                <dd className="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {formatXaf(account.balances.earnings)}
                 </dd>
-                <dt className="text-slate-500">Solde wallet</dt>
-                <dd className="text-right font-mono font-semibold text-[#0B1F3A] tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Solde wallet</dt>
+                <dd className="text-right font-mono font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
                   {formatXaf(account.balances.wallet)}
                 </dd>
-                <dt className="text-slate-500">Rétention code</dt>
-                <dd className="text-right font-mono tabular-nums">{account.code_days} jours</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Rétention code</dt>
+                <dd className="text-right font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                  {account.code_days} jours
+                </dd>
               </dl>
-              <div className="border-t border-slate-100 pt-3.5">
+              <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3.5">
                 <QuotaProgressMeter
                   label="Plafond direct / jour"
                   used={account.limits.direct_opened_today}
@@ -207,18 +219,18 @@ export function ApiSettingsView() {
 
       {diagnostic && (
         <section className="klyo-panel p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Diagnostic en direct
             </h2>
-            <span className="text-xs font-mono text-slate-500 tabular-nums">
+            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               {formatUnixDate(diagnostic.checked_at)} · {diagnostic.latency_ms} ms
             </span>
           </div>
 
           {diagnostic.error_message && <AlertBanner tone="error">{diagnostic.error_message}</AlertBanner>}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:gap-x-6 md:gap-y-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 divide-slate-100 dark:divide-slate-800/80 md:gap-x-6 md:gap-y-4 text-xs">
             <DiagnosticItem
               ok={diagnostic.api_reachable}
               label="API joignable"
@@ -273,44 +285,44 @@ export function ApiSettingsView() {
 
       {/* Resilience & Storage Engine Panel */}
       <section className="klyo-panel overflow-hidden">
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
             Résilience API &amp; stockage
           </h2>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
             {resilience.db_engine === 'postgresql' ? 'PostgreSQL' : 'SQLite local'}
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800/80 text-xs">
           <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[#0B1F3A] font-semibold">
-              <Database className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[#0B1F3A] dark:text-white font-semibold">
+              <Database className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
               Base de données
             </div>
-            <p className="text-slate-500">
+            <p className="text-slate-500 dark:text-slate-400">
               {resilience.db_engine === 'postgresql'
                 ? 'Connecté à PostgreSQL.'
                 : 'Mode SQLite local.'}
             </p>
           </div>
           <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[#0B1F3A] font-semibold">
-              <HardDrive className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[#0B1F3A] dark:text-white font-semibold">
+              <HardDrive className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
               Cache disque catalogue (7j)
             </div>
-            <p className="text-slate-500 tabular-nums">
+            <p className="text-slate-500 dark:text-slate-400 tabular-nums">
               {resilience.catalog_cache_exists
                 ? `${resilience.catalog_cache_plans_count} forfait(s) · ${Math.round((resilience.catalog_cache_age_sec || 0) / 60)} min`
                 : 'Initialisé à la prochaine synchro.'}
             </p>
           </div>
           <div className="p-5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[#0B1F3A] font-semibold">
-              <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[#0B1F3A] dark:text-white font-semibold">
+              <ShieldCheck className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
               Disjoncteur 429/401
             </div>
-            <p className="text-slate-500">
-              <strong className="text-[#0B1F3A]">
+            <p className="text-slate-500 dark:text-slate-400">
+              <strong className="text-[#0B1F3A] dark:text-white">
                 {resilience.circuit_state === 'closed'
                   ? 'Nominal'
                   : resilience.circuit_state === 'rate_limited'
@@ -325,11 +337,11 @@ export function ApiSettingsView() {
 
       {/* Client Applications Links Configuration */}
       <form onSubmit={handleSaveAppDownloads} className="klyo-panel p-5 sm:p-6 space-y-4">
-        <div className="border-b border-slate-100 pb-3.5">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+        <div className="border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
             Applications clients (APK, EXE, PDF)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Liens diffusés aux revendeurs et bots Telegram.
           </p>
         </div>
@@ -338,7 +350,7 @@ export function ApiSettingsView() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="app-apk-url" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-apk-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Lien Android (.apk)
             </label>
             <input
@@ -351,7 +363,7 @@ export function ApiSettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="app-apk-ver" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-apk-ver" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Version Android
             </label>
             <input
@@ -364,7 +376,7 @@ export function ApiSettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="app-exe-url" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-exe-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Lien Windows (.exe)
             </label>
             <input
@@ -377,7 +389,7 @@ export function ApiSettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="app-exe-ver" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-exe-ver" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Version Windows
             </label>
             <input
@@ -390,7 +402,7 @@ export function ApiSettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="app-pdf-url" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-pdf-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Guide d’installation (.pdf)
             </label>
             <input
@@ -403,7 +415,7 @@ export function ApiSettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="app-wa" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="app-wa" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               WhatsApp support client
             </label>
             <input
@@ -417,7 +429,7 @@ export function ApiSettingsView() {
           </div>
         </div>
         <div>
-          <label htmlFor="app-note" className="block text-xs font-medium text-slate-700 mb-1.5">
+          <label htmlFor="app-note" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Consigne d’installation
           </label>
           <textarea
@@ -441,20 +453,20 @@ function DiagnosticItem({ ok, label, detail }: { ok: boolean; label: string; det
   return (
     <div className="py-2.5 md:py-1 space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-[#0B1F3A]">{label}</span>
+        <span className="font-semibold text-[#0B1F3A] dark:text-white">{label}</span>
         {ok ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
             OK
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
             Requis
           </span>
         )}
       </div>
-      <p className="text-[11px] text-slate-500 break-all">{detail}</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400 break-all">{detail}</p>
     </div>
   );
 }

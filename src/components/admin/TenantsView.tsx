@@ -3,7 +3,7 @@ import { Activity, AlertTriangle, Building2, CheckCircle2 } from 'lucide-react';
 import { apiFetch, ApiError } from '../../api/client';
 import type { UserAccount } from '../../shared/types';
 import { AccountStatusLabel, formatXaf } from '../common/StatusBadge';
-import { AlertBanner, EmptyState, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
+import { AlertBanner, EmptyState, PageBanner, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
 
 interface TenantWithStats extends UserAccount {
   stats: {
@@ -136,18 +136,29 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
 
   return (
     <div className="space-y-6 klyo-view-enter">
+      <PageBanner
+        icon={Building2}
+        title={isSuper ? 'Partenaires & Distributeurs' : 'Sous-distributeurs'}
+        subtitle="Gérez les espaces en marque blanche, leurs marges et la bascule API partenaire."
+        action={
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            {tenants.length} espace(s)
+          </span>
+        }
+      />
+
       {feedback && <AlertBanner tone="success">{feedback}</AlertBanner>}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form onSubmit={handleCreate} className="lg:col-span-4 klyo-panel p-5 sm:p-6 space-y-4">
-          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] border-b border-slate-100 pb-3.5">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
             {isSuper ? 'Nouveau Distributeur / Partenaire' : 'Nouveau sous-distributeur'}
           </h2>
 
           {isSuper && (
             <div>
-              <label htmlFor="ten-type" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="ten-type" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Type d’espace
               </label>
               <select
@@ -164,7 +175,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="ten-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="ten-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Responsable
               </label>
               <input
@@ -177,7 +188,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
               />
             </div>
             <div>
-              <label htmlFor="ten-brand" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="ten-brand" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Enseigne
               </label>
               <input
@@ -192,7 +203,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
           </div>
 
           <div>
-            <label htmlFor="ten-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="ten-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Email de connexion
             </label>
             <input
@@ -207,7 +218,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="ten-phone" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="ten-phone" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Téléphone
               </label>
               <input
@@ -220,7 +231,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
               />
             </div>
             <div>
-              <label htmlFor="ten-markup" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="ten-markup" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Marge propre (FCFA)
               </label>
               <input
@@ -235,7 +246,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
           </div>
 
           <div>
-            <label htmlFor="ten-pass" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="ten-pass" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Mot de passe initial (8+ car.)
             </label>
             <input
@@ -250,10 +261,12 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
           </div>
 
           {isSuper && tenantType === 'partner_admin' && (
-            <div className="border-t border-slate-100 pt-3.5 space-y-3">
-              <p className="text-xs font-semibold text-[#0B1F3A]">Clés Geny du partenaire (chiffrées)</p>
+            <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3.5 space-y-3">
+              <p className="text-xs font-semibold text-[#0B1F3A] dark:text-white">
+                Clés Geny du partenaire (chiffrées)
+              </p>
               <div>
-                <label htmlFor="ten-url" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="ten-url" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                   URL de base API
                 </label>
                 <input
@@ -265,7 +278,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
                 />
               </div>
               <div>
-                <label htmlFor="ten-apikey" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="ten-apikey" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                   Clé API Partenaire (gk_… / lk_…)
                 </label>
                 <input
@@ -278,7 +291,7 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
                 />
               </div>
               <div>
-                <label htmlFor="ten-paykey" className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label htmlFor="ten-paykey" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                   Clé de retrait dédiée (optionnelle)
                 </label>
                 <input
@@ -292,12 +305,12 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+          <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
             <input
               type="checkbox"
               checked={allowWallet}
               onChange={(e) => setAllowWallet(e.target.checked)}
-              className="rounded border-slate-300 text-[#0B1F3A]"
+              className="rounded border-slate-300 dark:border-slate-700 text-[#0B1F3A] dark:text-blue-500"
             />
             Autoriser le mode Wallet pour cet espace
           </label>
@@ -308,8 +321,8 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
         </form>
 
         <div className="lg:col-span-8 klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
               Espaces Distributeurs &amp; Partenaires ({tenants.length})
             </h2>
             <RefreshButton variant="link" onRefresh={() => load(true)} />
@@ -323,24 +336,24 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
               description="Créez un espace distributeur ou partenaire API pour étendre votre réseau."
             />
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {tenants.map((t) => {
                 const tc = t.tenant_config;
                 const failover = Boolean(tc?.force_primary_api || tc?.failover_active);
                 return (
-                  <div key={t.id} className="p-5 flex flex-col gap-3.5 hover:bg-[#FAFBFD] transition-colors">
+                  <div key={t.id} className="p-5 flex flex-col gap-3.5 klyo-row-hover">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <h3 className="text-sm font-semibold text-[#0B1F3A]">
+                          <h3 className="text-sm font-semibold text-[#0B1F3A] dark:text-white">
                             {tc?.brand_name || t.name}
                           </h3>
-                          <span className="text-[11px] font-medium text-slate-500">
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             {t.role === 'partner_admin' ? 'Partenaire API' : 'Distributeur'}
                           </span>
                           <AccountStatusLabel status={t.status} />
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           {t.name} · {t.email} · {t.stats.resellers_count} revendeur(s)
                         </p>
                       </div>
@@ -361,8 +374,8 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
                               onClick={() => toggleForcePrimary(t)}
                               className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded-[10px] border transition-colors ${
                                 failover
-                                  ? 'bg-amber-50 border-amber-300 text-amber-900'
-                                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                                  ? 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/45 dark:border-amber-700/80 dark:text-amber-200'
+                                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 dark:bg-[#152036] dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#1D2B48]'
                               }`}
                             >
                               {tc?.force_primary_api ? 'Relâcher API principale' : 'Forcer sur mon API'}
@@ -372,43 +385,47 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
                         <button
                           type="button"
                           onClick={() => toggleStatus(t)}
-                          className="text-xs font-semibold text-[#1D4ED8] hover:text-[#0B1F3A] px-2 py-1.5"
+                          className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:text-[#0B1F3A] dark:hover:text-blue-300 px-2 py-1.5 transition-colors"
                         >
                           {t.status === 'active' ? 'Suspendre' : 'Réactiver'}
                         </button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-slate-100 pt-3 tabular-nums">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-slate-100 dark:border-slate-800/80 pt-3 tabular-nums">
                       <div>
-                        <span className="text-slate-500 block">Marge / forfait</span>
-                        <strong className="font-mono text-[#0B1F3A]">+{formatXaf(tc?.markup_xaf || 0)}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Marge / forfait</span>
+                        <strong className="font-mono text-[#0B1F3A] dark:text-white">
+                          +{formatXaf(tc?.markup_xaf || 0)}
+                        </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block">Ventes réussies</span>
-                        <strong className="font-mono text-[#0B1F3A]">
+                        <span className="text-slate-500 dark:text-slate-400 block">Ventes réussies</span>
+                        <strong className="font-mono text-[#0B1F3A] dark:text-white">
                           {t.stats.succeeded_orders} / {t.stats.total_orders}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block">Volume encaissé</span>
-                        <strong className="font-mono text-[#0B1F3A]">{formatXaf(t.stats.revenue_xaf)}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Volume encaissé</span>
+                        <strong className="font-mono text-[#0B1F3A] dark:text-white">
+                          {formatXaf(t.stats.revenue_xaf)}
+                        </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block">
+                        <span className="text-slate-500 dark:text-slate-400 block">
                           {t.role === 'distributor' ? 'Solde disponible' : 'Routage API'}
                         </span>
                         {t.role === 'distributor' ? (
-                          <strong className="font-mono text-emerald-700">
+                          <strong className="font-mono text-emerald-700 dark:text-emerald-400">
                             {formatXaf(t.stats.available_balance_xaf)}
                           </strong>
                         ) : failover ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-amber-800">
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-800 dark:text-amber-300">
                             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                             Failover principal
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             Clé ({tc?.external_api_key_prefix || 'OK'})
                           </span>

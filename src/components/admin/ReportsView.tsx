@@ -59,6 +59,7 @@ export function ReportsView() {
   return (
     <div className="space-y-6 klyo-view-enter">
       <PageBanner
+        icon={BarChart3}
         title="Rapports commerciaux KLYO"
         subtitle="Ventilation des performances par revendeur, forfait et opérateur."
         action={
@@ -74,8 +75,10 @@ export function ReportsView() {
       />
 
       <section className="klyo-panel overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200/80">
-          <h3 className="font-display text-sm font-semibold text-[#0B1F3A]">Ventes par revendeur</h3>
+        <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+          <h3 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+            Ventes par revendeur
+          </h3>
         </div>
         {data.by_reseller.length === 0 ? (
           <EmptyState
@@ -96,26 +99,28 @@ export function ReportsView() {
                   <th className="py-2.5 px-4 text-right">Déclaré clients</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {data.by_reseller.map((r) => (
-                  <tr key={r.reseller_id} className="hover:bg-[#FAFBFD] transition-colors">
+                  <tr key={r.reseller_id} className="klyo-row-hover">
                     <td className="py-3.5 px-4">
-                      <span className="font-medium text-[#0B1F3A]">{r.reseller_name}</span>{' '}
-                      <span className="font-mono text-xs text-slate-500">({r.reseller_code})</span>
+                      <span className="font-medium text-[#0B1F3A] dark:text-white">{r.reseller_name}</span>{' '}
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                        ({r.reseller_code})
+                      </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                       {r.succeeded_orders} / {r.total_orders}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                       {formatXaf(r.wholesale_xaf)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-[#0B1F3A] tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-[#0B1F3A] dark:text-white tabular-nums">
                       {formatXaf(r.paid_to_geny_xaf)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {formatXaf(r.geny_margin_xaf)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                       {formatXaf(r.declared_sales_xaf)}
                     </td>
                   </tr>
@@ -128,8 +133,10 @@ export function ReportsView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="klyo-panel overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80">
-            <h3 className="font-display text-sm font-semibold text-[#0B1F3A]">Ventes par forfait</h3>
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+            <h3 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Ventes par forfait
+            </h3>
           </div>
           {data.by_plan.length === 0 ? (
             <EmptyState title="Aucune commande enregistrée" />
@@ -149,9 +156,11 @@ export function ReportsView() {
         </section>
 
         <section className="klyo-panel p-5 sm:p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-3.5 flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold text-[#0B1F3A]">Ventes par opérateur</h3>
-            <span className="text-xs text-slate-500">Commandes réussies &amp; volume</span>
+          <div className="border-b border-slate-100 dark:border-slate-800/80 pb-3.5 flex items-center justify-between">
+            <h3 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Ventes par opérateur
+            </h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Commandes réussies &amp; volume</span>
           </div>
           <OperatorSplitBar
             mtnCount={mtnOp?.succeeded_orders ?? 0}
@@ -160,25 +169,25 @@ export function ReportsView() {
             orangeAmountXaf={orangeOp?.paid_to_geny_xaf ?? 0}
           />
           {data.by_operator.length > 0 && (
-            <div className="overflow-x-auto border-t border-slate-100 pt-3">
+            <div className="overflow-x-auto border-t border-slate-100 dark:border-slate-800/80 pt-3">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="text-slate-500">
+                  <tr className="text-slate-500 dark:text-slate-400">
                     <th className="py-1.5 pr-3 font-medium">Opérateur</th>
                     <th className="py-1.5 px-3 text-right font-medium">Réussies / Total</th>
                     <th className="py-1.5 pl-3 text-right font-medium">Payé Geny</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {data.by_operator.map((op) => (
                     <tr key={op.operator}>
                       <td className="py-2.5 pr-3">
                         <OperatorLabel operator={op.operator} />
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                      <td className="py-2.5 px-3 text-right font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                         {op.succeeded_orders} / {op.total_orders}
                       </td>
-                      <td className="py-2.5 pl-3 text-right font-mono font-semibold text-[#0B1F3A] tabular-nums">
+                      <td className="py-2.5 pl-3 text-right font-mono font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
                         {formatXaf(op.paid_to_geny_xaf)}
                       </td>
                     </tr>

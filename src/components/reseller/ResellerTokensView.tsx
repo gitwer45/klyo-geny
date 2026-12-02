@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Laptop, MessageSquare } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { apiFetch, ApiError } from '../../api/client';
 import { formatQuotaBytes } from '../../shared/genyRules';
 import type { CodeLookupResult, DecryptedTokenRecord, KlyoRealtimeEvent } from '../../shared/types';
@@ -77,20 +78,20 @@ export function ResellerTokensView({
 
   function renderLookupBox(orderRef: string) {
     if (lookupLoadingRef === orderRef) {
-      return <p className="text-xs text-slate-500">Interrogation du code et des appareils…</p>;
+      return <p className="text-xs text-slate-500 dark:text-slate-400">Interrogation du code et des appareils…</p>;
     }
     if (lookupErrorByRef[orderRef]) {
-      return <p className="text-xs text-rose-700">{lookupErrorByRef[orderRef]}</p>;
+      return <p className="text-xs text-rose-700 dark:text-rose-400">{lookupErrorByRef[orderRef]}</p>;
     }
     const res = lookupByRef[orderRef];
     if (!res) return null;
     return (
-      <div className="border-t border-slate-200/80 pt-3 text-xs text-slate-700 space-y-1">
+      <div className="border-t border-slate-200/80 dark:border-slate-800 pt-3 text-xs text-slate-700 dark:text-slate-300 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-semibold text-[#0B1F3A]">
+          <p className="font-semibold text-[#0B1F3A] dark:text-white">
             {res.balance.plan_name} · {res.balance.status}
           </p>
-          <span className="font-mono text-slate-500 tabular-nums">
+          <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
             Restant : {formatQuotaBytes(res.balance.remaining_bytes)} · Expire : {formatUnixDate(res.balance.expires_at)}
           </span>
         </div>
@@ -106,10 +107,13 @@ export function ResellerTokensView({
   return (
     <div className="space-y-5 klyo-view-enter">
       <PageBanner
+        icon={KeyRound}
         title="Mes tokens VPN"
         subtitle="Codes sauvegardés et chiffrés automatiquement après chaque commande confirmée."
         action={
-          <span className="text-xs font-mono text-slate-500 tabular-nums">{tokens.length} code(s)</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            {tokens.length} code(s)
+          </span>
         }
       />
 
@@ -125,7 +129,7 @@ export function ResellerTokensView({
         ) : (
           <>
             {/* Mobile Token Cards */}
-            <div className="sm:hidden divide-y divide-slate-100">
+            <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
               {tokens.map((tok) => {
                 const shareOpen = expandedShareRef === tok.order_ref;
                 const lookupOpen = expandedLookupRef === tok.order_ref;
@@ -133,16 +137,18 @@ export function ResellerTokensView({
                   <div key={tok.order_ref} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-mono text-sm font-semibold text-[#0B1F3A] break-all">{tok.code}</p>
-                        <p className="text-xs text-slate-600 mt-0.5">
+                        <p className="font-mono text-sm font-semibold text-[#0B1F3A] dark:text-white break-all">
+                          {tok.code}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                           {tok.plan_name} · {tok.code_kind === 'topup' ? 'Recharge' : 'Nouveau'}
                         </p>
                       </div>
-                      <span className="font-mono text-xs font-semibold text-[#0B1F3A] tabular-nums shrink-0">
+                      <span className="font-mono text-xs font-semibold text-[#0B1F3A] dark:text-white tabular-nums shrink-0">
                         {formatXaf(tok.customer_price_sent_to_geny)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       <span>{tok.order_ref}</span>
                       <span className="tabular-nums">{formatUnixDate(tok.retrieved_at)}</span>
                     </div>
@@ -151,10 +157,10 @@ export function ResellerTokensView({
                         type="button"
                         onClick={() => handleCopy(tok.order_ref, tok.code)}
                         aria-label={`Copier le code ${tok.order_ref}`}
-                        className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[#0B1F3A] bg-[#EFF4FF] hover:bg-blue-100 rounded-lg whitespace-nowrap"
+                        className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-blue-300 bg-[#EFF4FF] dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 rounded-lg whitespace-nowrap transition-colors"
                       >
                         {copiedRef === tok.order_ref ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-700" />
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -173,22 +179,42 @@ export function ResellerTokensView({
                         type="button"
                         onClick={() => setExpandedShareRef(shareOpen ? null : tok.order_ref)}
                         aria-expanded={shareOpen}
-                        className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg whitespace-nowrap"
+                        className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded-lg whitespace-nowrap transition-colors"
                       >
                         <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                         WhatsApp
                       </button>
                     </div>
-                    {lookupOpen && renderLookupBox(tok.order_ref)}
-                    {shareOpen && (
-                      <ClientTicketShare
-                        compact
-                        planName={tok.plan_name}
-                        code={tok.code}
-                        codeKind={tok.code_kind}
-                        orderRef={tok.order_ref}
-                      />
-                    )}
+                    <AnimatePresence initial={false}>
+                      {lookupOpen && (
+                        <motion.div
+                          key="mob-lookup"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                        >
+                          {renderLookupBox(tok.order_ref)}
+                        </motion.div>
+                      )}
+                      {shareOpen && (
+                        <motion.div
+                          key="mob-share"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                        >
+                          <ClientTicketShare
+                            compact
+                            planName={tok.plan_name}
+                            code={tok.code}
+                            codeKind={tok.code_kind}
+                            orderRef={tok.order_ref}
+                          />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -208,25 +234,27 @@ export function ResellerTokensView({
                     <th className="py-2.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
                   {tokens.map((tok) => {
                     const shareOpen = expandedShareRef === tok.order_ref;
                     const lookupOpen = expandedLookupRef === tok.order_ref;
                     return (
                       <Fragment key={tok.order_ref}>
-                        <tr className="hover:bg-[#FAFBFD] transition-colors">
-                          <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#0B1F3A]">
+                        <tr className="klyo-row-hover">
+                          <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#0B1F3A] dark:text-white">
                             {tok.code}
                           </td>
-                          <td className="py-3.5 px-4 text-slate-700">{tok.plan_name}</td>
-                          <td className="py-3.5 px-4 text-xs text-slate-600">
+                          <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300">{tok.plan_name}</td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">
                             {tok.code_kind === 'topup' ? 'Recharge' : 'Nouveau'}
                           </td>
-                          <td className="py-3.5 px-4 font-mono text-xs text-slate-500">{tok.order_ref}</td>
-                          <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">
+                            {tok.order_ref}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-[#0B1F3A] dark:text-white tabular-nums">
                             {formatXaf(tok.customer_price_sent_to_geny)}
                           </td>
-                          <td className="py-3.5 px-4 font-mono text-xs text-slate-500 tabular-nums">
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                             {formatUnixDate(tok.retrieved_at)}
                           </td>
                           <td className="py-3.5 px-4 text-right">
@@ -235,10 +263,10 @@ export function ResellerTokensView({
                                 type="button"
                                 onClick={() => handleCopy(tok.order_ref, tok.code)}
                                 aria-label={`Copier le code ${tok.order_ref}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0B1F3A] bg-[#EFF4FF] hover:bg-blue-100 rounded-lg whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-blue-300 bg-[#EFF4FF] dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 rounded-lg whitespace-nowrap transition-colors"
                               >
                                 {copiedRef === tok.order_ref ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                  <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
@@ -257,7 +285,7 @@ export function ResellerTokensView({
                                 type="button"
                                 onClick={() => setExpandedShareRef(shareOpen ? null : tok.order_ref)}
                                 aria-expanded={shareOpen}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded-lg whitespace-nowrap transition-colors"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                                 WhatsApp
@@ -266,14 +294,14 @@ export function ResellerTokensView({
                           </td>
                         </tr>
                         {lookupOpen && (
-                          <tr className="bg-[#FAFBFD]">
+                          <tr className="bg-[#FAFBFD] dark:bg-[#152036]">
                             <td colSpan={7} className="px-4 py-3">
                               {renderLookupBox(tok.order_ref)}
                             </td>
                           </tr>
                         )}
                         {shareOpen && (
-                          <tr className="bg-[#FAFBFD]">
+                          <tr className="bg-[#FAFBFD] dark:bg-[#152036]">
                             <td colSpan={7} className="px-4 py-4">
                               <ClientTicketShare
                                 compact

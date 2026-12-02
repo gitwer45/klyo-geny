@@ -53,22 +53,24 @@ export function CodeDevicesPanel({
   const list = Array.isArray(devices) ? devices : [];
 
   return (
-    <div className="pt-2.5 mt-2.5 border-t border-slate-200/80 space-y-2">
+    <div className="pt-2.5 mt-2.5 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1F3A]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1F3A] dark:text-white">
           <Wifi
-            className={`w-3.5 h-3.5 shrink-0 ${online > 0 ? 'text-emerald-600' : 'text-slate-400'}`}
+            className={`w-3.5 h-3.5 shrink-0 ${
+              online > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+            }`}
             aria-hidden="true"
           />
           {limit ? `${online} / ${limit} appareil(s) en ligne` : `${online} appareil(s) en ligne`}
         </span>
         {list.length > 0 && (
-          <span className="text-slate-500 tabular-nums">{list.length} enregistré(s)</span>
+          <span className="text-slate-500 dark:text-slate-400 tabular-nums">{list.length} enregistré(s)</span>
         )}
       </div>
 
       {list.length > 0 && (
-        <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-lg bg-white overflow-hidden">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-800 rounded-lg bg-white dark:bg-[#0B1221] overflow-hidden">
           {list.slice(0, 6).map((dev, idx) => {
             const sys = dev.os || dev.platform || '';
             const Icon = pickIcon(sys);
@@ -79,11 +81,15 @@ export function CodeDevicesPanel({
                 className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Icon className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                  <span className="font-medium text-[#0B1F3A] truncate">{title}</span>
-                  {dev.ip && <span className="font-mono text-slate-400 hidden sm:inline">{dev.ip}</span>}
+                  <Icon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+                  <span className="font-medium text-[#0B1F3A] dark:text-white truncate">{title}</span>
+                  {dev.ip && (
+                    <span className="font-mono text-slate-400 dark:text-slate-500 hidden sm:inline">{dev.ip}</span>
+                  )}
                 </div>
-                <span className="text-slate-500 tabular-nums shrink-0">{formatLastSeen(dev.last_seen || dev.activated_at)}</span>
+                <span className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                  {formatLastSeen(dev.last_seen || dev.activated_at)}
+                </span>
               </div>
             );
           })}

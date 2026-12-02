@@ -81,6 +81,7 @@ export function CatalogView({
   return (
     <div className="space-y-5 klyo-view-enter">
       <PageBanner
+        icon={Package}
         title="Catalogue synchronisé Geny"
         subtitle="Tarifs fournisseur et fourchettes autorisées en direct."
         action={
@@ -122,24 +123,24 @@ export function CatalogView({
                   <th className="py-2.5 px-4 text-right">Synchro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
                 {plans.map((p) => (
-                  <tr key={p.geny_plan_id} className="hover:bg-[#FAFBFD] transition-colors">
+                  <tr key={p.geny_plan_id} className="klyo-row-hover">
                     <td className="py-3.5 px-4">
-                      <p className="font-medium text-[#0B1F3A]">{p.name}</p>
-                      <p className="font-mono text-[11px] text-slate-500">{p.geny_plan_id}</p>
+                      <p className="font-medium text-[#0B1F3A] dark:text-white">{p.name}</p>
+                      <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{p.geny_plan_id}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
                       {formatQuotaBytes(p.quota_bytes)} · {formatDurationLabel(p.duration_value, p.duration_unit)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-[#0B1F3A] dark:text-slate-200 tabular-nums whitespace-nowrap">
                       {formatPlanPriceLabel(p.wholesale_price)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
                       {new Intl.NumberFormat('fr-FR').format(p.customer_price_min)} –{' '}
                       {new Intl.NumberFormat('fr-FR').format(p.customer_price_max)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-[#0B1F3A] dark:text-slate-200 tabular-nums whitespace-nowrap">
                       {formatPlanPriceLabel(p.customer_price_default)}
                     </td>
                     <td className="py-3.5 px-4">
@@ -160,20 +161,20 @@ export function CatalogView({
                           <button
                             type="button"
                             onClick={() => handleSavePrice(p.geny_plan_id)}
-                            className="px-2.5 min-h-[32px] text-xs font-semibold text-[#0B1F3A] bg-[#EFF4FF] hover:bg-blue-100 rounded-lg transition-colors"
+                            className="px-2.5 min-h-[32px] text-xs font-semibold text-[#0B1F3A] dark:text-blue-300 bg-[#EFF4FF] dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 rounded-lg transition-colors"
                           >
                             OK
                           </button>
                         </div>
                       ) : (
-                        <span className="font-mono text-xs tabular-nums">
+                        <span className="font-mono text-xs text-[#0B1F3A] dark:text-slate-200 tabular-nums">
                           {p.klyo_recommended_price !== null
                             ? formatXaf(p.klyo_recommended_price)
                             : 'Défaut Geny'}
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                       {formatUnixDate(p.synced_at)}
                     </td>
                   </tr>

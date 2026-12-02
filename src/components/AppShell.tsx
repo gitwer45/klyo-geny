@@ -32,6 +32,7 @@ import { KlyoLogo } from './common/KlyoLogo';
 import { PWAInstallButton } from './common/PWAInstallButton';
 import { OfflineIndicator } from './common/OfflineIndicator';
 import { RefreshButton } from './common/SurfacePrimitives';
+import { ThemeToggle } from './common/ThemeToggle';
 
 export interface NavItem {
   id: string;
@@ -72,7 +73,12 @@ export function getNavItemsForUser(user: UserAccount): NavItem[] {
     if (user.role === 'super_admin' || user.permissions.view_orders) {
       items.push({ id: 'orders', label: 'Commandes', shortLabel: 'Commandes', section: 'Opérations', icon: ShoppingCart });
     }
-    if (user.role === 'super_admin' || user.permissions.view_reports || user.role === 'partner_admin' || user.role === 'distributor') {
+    if (
+      user.role === 'super_admin' ||
+      user.permissions.view_reports ||
+      user.role === 'partner_admin' ||
+      user.role === 'distributor'
+    ) {
       items.push({
         id: 'ledger',
         label: user.role === 'distributor' ? 'Trésorerie & Marges' : 'Marges et relevés',
@@ -212,21 +218,21 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#0B1F3A] pb-24 lg:pb-14 relative selection:bg-[#0B1F3A] selection:text-white">
+    <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#080E1A] text-[#0B1F3A] dark:text-slate-100 pb-24 lg:pb-14 relative selection:bg-[#0B1F3A] selection:text-white dark:selection:bg-[#2563EB]">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(11,31,58,0.035),transparent_65%)]"
+        className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(29,78,216,0.045),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.12),transparent_65%)]"
       />
 
       {/* Sticky Frosted Top Breadcrumb Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/90 overflow-x-clip">
-        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-6">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0F172A]/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-slate-800 overflow-x-clip">
+        <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               aria-label="Ouvrir la navigation"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-slate-600 hover:text-[#0B1F3A] rounded-xl"
+              className="lg:hidden min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white rounded-xl"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -234,7 +240,7 @@ export function AppShell({
             <KlyoLogo size="sm" />
 
             <div className="flex items-center gap-2 min-w-0 text-sm overflow-hidden">
-              <span className="text-slate-300 shrink-0" aria-hidden="true">/</span>
+              <span className="text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">/</span>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.h1
                   key={activeTab}
@@ -242,7 +248,7 @@ export function AppShell({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.15, ease: EASE }}
-                  className="font-display font-semibold text-[#0B1F3A] text-xs sm:text-sm truncate"
+                  className="font-display font-semibold text-[#0B1F3A] dark:text-white text-xs sm:text-sm truncate"
                 >
                   {activeLabel}
                 </motion.h1>
@@ -251,6 +257,9 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* One-tap Light/Dark Switcher */}
+            <ThemeToggle />
+
             {onRefresh && (
               <RefreshButton
                 onRefresh={handleGlobalRefresh}
@@ -274,11 +283,11 @@ export function AppShell({
                       onMarkNotificationsRead();
                     }
                   }}
-                  className="relative min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-600 hover:text-[#0B1F3A] bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors"
+                  className="relative min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1D2B48] border border-slate-200 dark:border-slate-700 rounded-xl transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 px-1 min-w-[17px] h-[17px] text-[10px] font-bold bg-[#1D4ED8] text-white rounded-md flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1 -right-1 px-1 min-w-[17px] h-[17px] text-[10px] font-bold bg-[#1D4ED8] dark:bg-blue-500 text-white rounded-md flex items-center justify-center tabular-nums">
                       {unreadCount}
                     </span>
                   )}
@@ -293,25 +302,27 @@ export function AppShell({
                       transition={{ duration: 0.15, ease: EASE }}
                       className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] klyo-panel shadow-xl z-40 p-3.5 space-y-2"
                     >
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <span className="text-xs font-semibold text-[#0B1F3A]">Notifications</span>
+                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                        <span className="text-xs font-semibold text-[#0B1F3A] dark:text-white">Notifications</span>
                         <button
                           type="button"
                           onClick={() => setNotifOpen(false)}
-                          className="text-xs text-slate-500 hover:text-[#0B1F3A]"
+                          className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#0B1F3A] dark:hover:text-white"
                         >
                           Fermer
                         </button>
                       </div>
                       {notifications.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">Aucune notification récente.</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+                          Aucune notification récente.
+                        </p>
                       ) : (
-                        <ul className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                        <ul className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                           {notifications.slice(0, 10).map((n) => (
                             <li key={n.id} className="py-2.5 space-y-0.5">
-                              <p className="text-xs font-semibold text-[#0B1F3A]">{n.title}</p>
-                              <p className="text-xs text-slate-600">{n.message}</p>
-                              <p className="text-[11px] text-slate-400 font-mono tabular-nums">
+                              <p className="text-xs font-semibold text-[#0B1F3A] dark:text-white">{n.title}</p>
+                              <p className="text-xs text-slate-600 dark:text-slate-300">{n.message}</p>
+                              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">
                                 {formatUnixDate(n.created_at)}
                               </p>
                             </li>
@@ -330,7 +341,7 @@ export function AppShell({
               type="button"
               onClick={onLogout}
               title="Déconnexion"
-              className="hidden sm:inline-flex min-h-[38px] px-3 rounded-xl bg-rose-50/80 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="hidden sm:inline-flex min-h-[38px] px-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-semibold items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Déconnexion</span>
@@ -340,21 +351,23 @@ export function AppShell({
 
         {/* Hairline refresh progress sweep */}
         {headerSweeping && (
-          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-slate-100 overflow-hidden" aria-hidden="true">
-            <div className="h-full w-1/3 bg-[#1D4ED8] klyo-header-sweep" />
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden="true">
+            <div className="h-full w-1/3 bg-[#1D4ED8] dark:bg-blue-400 klyo-header-sweep" />
           </div>
         )}
       </header>
 
       {/* Editorial Workspace Grid: Floating Dual-Card Sidebar + Fluid Content */}
-      <div className="relative z-10 max-w-[1360px] mx-auto px-3.5 sm:px-6 pt-5 sm:pt-7 grid grid-cols-1 lg:grid-cols-[252px_minmax(0,1fr)] gap-6 items-start">
+      <div className="relative z-10 max-w-[1380px] mx-auto px-3.5 sm:px-6 pt-5 sm:pt-7 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
         <aside className="hidden lg:block lg:sticky lg:top-22 space-y-4">
-          {/* Card 1: Navigation Links with Sliding Midnight Navy Indicator */}
+          {/* Card 1: Navigation Links with Sliding Active Indicator */}
           <div className="klyo-panel p-2.5">
             <nav aria-label="Navigation principale" className="space-y-4">
               {groupedSections.map((group) => (
                 <div key={group.title} className="space-y-1">
-                  <p className="px-3 pt-1 text-[11px] font-semibold text-slate-400">{group.title}</p>
+                  <p className="px-3 pt-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                    {group.title}
+                  </p>
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = activeTab === item.id;
@@ -366,20 +379,20 @@ export function AppShell({
                         className={`relative w-full flex items-center gap-2.5 px-3 min-h-[38px] py-2 text-xs rounded-xl transition-colors text-left whitespace-nowrap ${
                           active
                             ? 'text-white font-semibold'
-                            : 'text-slate-600 font-medium hover:bg-slate-100/80 hover:text-[#0B1F3A]'
+                            : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100/80 dark:hover:bg-[#17233B] hover:text-[#0B1F3A] dark:hover:text-white'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="klyo-sidebar-active-bg"
                             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                            className="absolute inset-0 rounded-xl bg-[#0B1F3A] shadow-xs"
+                            className="absolute inset-0 rounded-xl bg-[#0B1F3A] dark:bg-[#2563EB] shadow-xs"
                             aria-hidden="true"
                           />
                         )}
                         <Icon
                           className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${
-                            active ? 'text-white' : 'text-slate-400'
+                            active ? 'text-white' : 'text-slate-400 dark:text-slate-500'
                           }`}
                           aria-hidden="true"
                         />
@@ -392,23 +405,25 @@ export function AppShell({
             </nav>
           </div>
 
-          {/* Card 2: Workspace Identity & Live Status */}
+          {/* Card 2: Workspace Identity, Live Status & Quick Logout */}
           <div className="klyo-panel p-4 space-y-3 text-xs">
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-[#1D4ED8]">{spaceKind}</p>
-              <p className="font-display font-bold text-sm text-[#0B1F3A] truncate">{workspaceName}</p>
-              <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+              <p className="text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400">{spaceKind}</p>
+              <p className="font-display font-bold text-sm text-[#0B1F3A] dark:text-white truncate">
+                {workspaceName}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
             </div>
 
             {streamState && (
-              <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 text-[11px] font-medium text-slate-600">
+              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 <Activity
                   className={`w-3.5 h-3.5 shrink-0 ${
                     streamState === 'live'
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-600 dark:text-emerald-400'
                       : streamState === 'reconnecting'
-                      ? 'text-amber-600'
-                      : 'text-slate-400'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-slate-400 dark:text-slate-500'
                   }`}
                   aria-hidden="true"
                 />
@@ -454,7 +469,7 @@ export function AppShell({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className="fixed inset-0 bg-[#0B1F3A]/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-[#0B1F3A]/45 dark:bg-black/70 backdrop-blur-[2px]"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
@@ -463,23 +478,28 @@ export function AppShell({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ duration: 0.24, ease: EASE }}
-              className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col border-r border-slate-200 z-10 shadow-2xl"
+              className="relative w-72 max-w-[85vw] bg-white dark:bg-[#0F172A] h-full flex flex-col border-r border-slate-200 dark:border-slate-800 z-10 shadow-2xl"
             >
-              <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200/80">
+              <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800">
                 <KlyoLogo size="sm" />
-                <button
-                  type="button"
-                  aria-label="Fermer le menu"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 hover:text-[#0B1F3A] -mr-2"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <ThemeToggle />
+                  <button
+                    type="button"
+                    aria-label="Fermer le menu"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white -mr-2"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
               <nav aria-label="Menu mobile" className="flex-1 p-3 space-y-4 overflow-y-auto">
                 {groupedSections.map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <p className="px-3 text-[11px] font-semibold text-slate-400">{group.title}</p>
+                    <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                      {group.title}
+                    </p>
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const active = activeTab === item.id;
@@ -493,12 +513,14 @@ export function AppShell({
                           }}
                           className={`w-full flex items-center gap-3 px-3 min-h-[44px] py-2.5 text-sm rounded-xl text-left transition-colors ${
                             active
-                              ? 'bg-[#0B1F3A] text-white font-semibold'
-                              : 'text-slate-700 font-medium hover:bg-slate-100'
+                              ? 'bg-[#0B1F3A] dark:bg-[#2563EB] text-white font-semibold'
+                              : 'text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-100 dark:hover:bg-[#17233B]'
                           }`}
                         >
                           <Icon
-                            className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`}
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? 'text-white' : 'text-slate-400 dark:text-slate-500'
+                            }`}
                             aria-hidden="true"
                           />
                           <span>{item.label}</span>
@@ -508,10 +530,10 @@ export function AppShell({
                   </div>
                 ))}
               </nav>
-              <div className="p-4 border-t border-slate-200/80 space-y-3 bg-[#F8FAFC]">
+              <div className="p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 bg-[#F8FAFC] dark:bg-[#0B1221]">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#0B1F3A] truncate">{workspaceName}</p>
-                  <p className="text-[11px] text-slate-500 truncate">{spaceKind}</p>
+                  <p className="text-xs font-semibold text-[#0B1F3A] dark:text-white truncate">{workspaceName}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{spaceKind}</p>
                 </div>
                 <button type="button" onClick={onLogout} className="klyo-btn-secondary w-full">
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -526,7 +548,7 @@ export function AppShell({
       {/* Mobile Bottom Quick Navigation with Sliding Pill */}
       <nav
         aria-label="Accès rapide mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[60px] bg-white/95 backdrop-blur-xl border-t border-slate-200 px-1.5 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[60px] bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-1.5 flex items-center justify-around"
       >
         {mobileQuickItems.map((item) => {
           const Icon = item.icon;
@@ -537,19 +559,23 @@ export function AppShell({
               type="button"
               onClick={() => onSelectTab(item.id)}
               className={`relative flex flex-col items-center justify-center gap-0.5 px-2 min-h-[44px] rounded-xl min-w-[60px] text-[10.5px] font-medium transition-colors ${
-                active ? 'text-white font-semibold' : 'text-slate-500 hover:text-[#0B1F3A]'
+                active
+                  ? 'text-white font-semibold'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1F3A] dark:hover:text-white'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="klyo-mobile-active-bg"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-[#0B1F3A]"
+                  className="absolute inset-0 rounded-xl bg-[#0B1F3A] dark:bg-[#2563EB]"
                   aria-hidden="true"
                 />
               )}
               <Icon
-                className={`relative z-10 w-4 h-4 ${active ? 'text-white' : 'text-slate-400'}`}
+                className={`relative z-10 w-4 h-4 ${
+                  active ? 'text-white' : 'text-slate-400 dark:text-slate-500'
+                }`}
                 aria-hidden="true"
               />
               <span className="relative z-10 truncate max-w-[68px]">{item.shortLabel || item.label}</span>
@@ -559,9 +585,9 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 px-2 min-h-[44px] rounded-xl min-w-[60px] text-[10.5px] font-medium text-slate-500 hover:text-[#0B1F3A]"
+          className="flex flex-col items-center justify-center gap-0.5 px-2 min-h-[44px] rounded-xl min-w-[60px] text-[10.5px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1F3A] dark:hover:text-white"
         >
-          <MoreHorizontal className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          <MoreHorizontal className="w-4 h-4 text-slate-400 dark:text-slate-500" aria-hidden="true" />
           <span>Plus</span>
         </button>
       </nav>
