@@ -1,0 +1,6 @@
+{
+  "name": "KLYO",
+  "description": "Plateforme commerciale B2B de distribution de forfaits VPN connectée à l'API revendeurs Geny en mode direct.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

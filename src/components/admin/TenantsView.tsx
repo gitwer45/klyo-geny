@@ -1,0 +1,433 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Activity, AlertTriangle, Building2, CheckCircle2 } from 'lucide-react';
+import { apiFetch, ApiError } from '../../api/client';
+import type { UserAccount } from '../../shared/types';
+import { AccountStatusLabel, formatXaf } from '../common/StatusBadge';
+import { AlertBanner, EmptyState, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
+
+interface TenantWithStats extends UserAccount {
+  stats: {
+    resellers_count: number;
+    total_orders: number;
+    succeeded_orders: number;
+    revenue_xaf: number;
+    tenant_margin_xaf: number;
+    failover_orders: number;
+    available_balance_xaf: number;
+  };
+}
+
+export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
+  const isSuper = currentUserRole === 'super_admin';
+  const [tenants, setTenants] = useState<TenantWithStats[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [tenantType, setTenantType] = useState<'distributor' | 'partner_admin'>('distributor');
+  const [name, setName] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [markupXaf, setMarkupXaf] = useState('0');
+  const [allowWallet, setAllowWallet] = useState(false);
+  const [externalBaseUrl, setExternalBaseUrl] = useState('https://geny.pagnol.xyz/api/v1/partner');
+  const [externalApiKey, setExternalApiKey] = useState('');
+  const [externalPayoutKey, setExternalPayoutKey] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
+    try {
+      const res = await apiFetch<{ tenants: TenantWithStats[] }>('/api/tenants');
+      setTenants(res.tenants);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erreur de chargement.');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setFeedback(null);
+    setSaving(true);
+    try {
+      await apiFetch('/api/tenants', {
+        method: 'POST',
+        body: {
+          tenant_type: isSuper ? tenantType : 'distributor',
+          name,
+          brand_name: brandName || name,
+          email,
+          phone,
+          password,
+          markup_xaf: Number(markupXaf || 0),
+          allow_wallet: allowWallet,
+          ...(tenantType === 'partner_admin' && isSuper
+            ? {
+                external_base_url: externalBaseUrl,
+                external_api_key: externalApiKey,
+                external_payout_key: externalPayoutKey,
+              }
+            : {}),
+        },
+      });
+      setName('');
+      setBrandName('');
+      setEmail('');
+      setPhone('');
+      setPassword('');
+      setExternalApiKey('');
+      setExternalPayoutKey('');
+      setFeedback('Espace partenaire/distributeur créé avec succès.');
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Création impossible.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleStatus(t: TenantWithStats) {
+    await apiFetch(`/api/tenants/${t.id}`, {
+      method: 'PUT',
+      body: { status: t.status === 'active' ? 'suspended' : 'active' },
+    });
+    await load();
+  }
+
+  async function toggleForcePrimary(t: TenantWithStats) {
+    if (!t.tenant_config) return;
+    await apiFetch(`/api/tenants/${t.id}`, {
+      method: 'PUT',
+      body: {
+        force_primary_api: !t.tenant_config.force_primary_api,
+        reset_failover: true,
+      },
+    });
+    await load();
+  }
+
+  async function testPartnerApi(t: TenantWithStats) {
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await apiFetch<{ ok: boolean; error_message?: string; account_name?: string }>(
+        `/api/tenants/${t.id}/test-api`,
+        { method: 'POST' }
+      );
+      if (res.ok) {
+        setFeedback(`Clé API de ${t.name} opérationnelle (${res.account_name || 'OK'}).`);
+      } else {
+        setError(`Échec clé API ${t.name} : ${res.error_message || 'Bascule automatique activée'}.`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Test impossible.');
+    }
+  }
+
+  return (
+    <div className="space-y-6 klyo-view-enter">
+      {feedback && <AlertBanner tone="success">{feedback}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form onSubmit={handleCreate} className="lg:col-span-4 klyo-panel p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-sm font-semibold text-[#0B1F3A] border-b border-slate-100 pb-3.5">
+            {isSuper ? 'Nouveau Distributeur / Partenaire' : 'Nouveau sous-distributeur'}
+          </h2>
+
+          {isSuper && (
+            <div>
+              <label htmlFor="ten-type" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Type d’espace
+              </label>
+              <select
+                id="ten-type"
+                value={tenantType}
+                onChange={(e) => setTenantType(e.target.value as 'distributor' | 'partner_admin')}
+                className="klyo-input"
+              >
+                <option value="distributor">Distributeur (sans clé API Geny)</option>
+                <option value="partner_admin">Partenaire API externe (propre clé)</option>
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="ten-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Responsable
+              </label>
+              <input
+                id="ten-name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="klyo-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="ten-brand" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Enseigne
+              </label>
+              <input
+                id="ten-brand"
+                type="text"
+                value={brandName}
+                onChange={(e) => setBrandName(e.target.value)}
+                placeholder="Marque blanche"
+                className="klyo-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="ten-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+              Email de connexion
+            </label>
+            <input
+              id="ten-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="klyo-input"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="ten-phone" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Téléphone
+              </label>
+              <input
+                id="ten-phone"
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="6XXXXXXXX"
+                className="klyo-input font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="ten-markup" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Marge propre (FCFA)
+              </label>
+              <input
+                id="ten-markup"
+                type="number"
+                min={0}
+                value={markupXaf}
+                onChange={(e) => setMarkupXaf(e.target.value)}
+                className="klyo-input font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="ten-pass" className="block text-xs font-medium text-slate-700 mb-1.5">
+              Mot de passe initial (8+ car.)
+            </label>
+            <input
+              id="ten-pass"
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="klyo-input"
+            />
+          </div>
+
+          {isSuper && tenantType === 'partner_admin' && (
+            <div className="border-t border-slate-100 pt-3.5 space-y-3">
+              <p className="text-xs font-semibold text-[#0B1F3A]">Clés Geny du partenaire (chiffrées)</p>
+              <div>
+                <label htmlFor="ten-url" className="block text-[11px] font-medium text-slate-600 mb-1">
+                  URL de base API
+                </label>
+                <input
+                  id="ten-url"
+                  type="url"
+                  value={externalBaseUrl}
+                  onChange={(e) => setExternalBaseUrl(e.target.value)}
+                  className="klyo-input !min-h-[38px] !py-1.5 !text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="ten-apikey" className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Clé API Partenaire (gk_… / lk_…)
+                </label>
+                <input
+                  id="ten-apikey"
+                  type="password"
+                  required={tenantType === 'partner_admin'}
+                  value={externalApiKey}
+                  onChange={(e) => setExternalApiKey(e.target.value)}
+                  className="klyo-input !min-h-[38px] !py-1.5 !text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="ten-paykey" className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Clé de retrait dédiée (optionnelle)
+                </label>
+                <input
+                  id="ten-paykey"
+                  type="password"
+                  value={externalPayoutKey}
+                  onChange={(e) => setExternalPayoutKey(e.target.value)}
+                  className="klyo-input !min-h-[38px] !py-1.5 !text-xs font-mono"
+                />
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={allowWallet}
+              onChange={(e) => setAllowWallet(e.target.checked)}
+              className="rounded border-slate-300 text-[#0B1F3A]"
+            />
+            Autoriser le mode Wallet pour cet espace
+          </label>
+
+          <button type="submit" disabled={saving} className="klyo-btn-primary w-full">
+            {saving ? 'Création…' : 'Créer cet espace'}
+          </button>
+        </form>
+
+        <div className="lg:col-span-8 klyo-panel overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A]">
+              Espaces Distributeurs &amp; Partenaires ({tenants.length})
+            </h2>
+            <RefreshButton variant="link" onRefresh={() => load(true)} />
+          </div>
+          {loading ? (
+            <TableSkeleton rows={4} />
+          ) : tenants.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="Aucun distributeur ou partenaire"
+              description="Créez un espace distributeur ou partenaire API pour étendre votre réseau."
+            />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {tenants.map((t) => {
+                const tc = t.tenant_config;
+                const failover = Boolean(tc?.force_primary_api || tc?.failover_active);
+                return (
+                  <div key={t.id} className="p-5 flex flex-col gap-3.5 hover:bg-[#FAFBFD] transition-colors">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-sm font-semibold text-[#0B1F3A]">
+                            {tc?.brand_name || t.name}
+                          </h3>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {t.role === 'partner_admin' ? 'Partenaire API' : 'Distributeur'}
+                          </span>
+                          <AccountStatusLabel status={t.status} />
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {t.name} · {t.email} · {t.stats.resellers_count} revendeur(s)
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isSuper && t.role === 'partner_admin' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => testPartnerApi(t)}
+                              className="klyo-btn-secondary !min-h-[34px] !px-2.5"
+                            >
+                              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+                              Tester clé
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleForcePrimary(t)}
+                              className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded-[10px] border transition-colors ${
+                                failover
+                                  ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              {tc?.force_primary_api ? 'Relâcher API principale' : 'Forcer sur mon API'}
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleStatus(t)}
+                          className="text-xs font-semibold text-[#1D4ED8] hover:text-[#0B1F3A] px-2 py-1.5"
+                        >
+                          {t.status === 'active' ? 'Suspendre' : 'Réactiver'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-slate-100 pt-3 tabular-nums">
+                      <div>
+                        <span className="text-slate-500 block">Marge / forfait</span>
+                        <strong className="font-mono text-[#0B1F3A]">+{formatXaf(tc?.markup_xaf || 0)}</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Ventes réussies</span>
+                        <strong className="font-mono text-[#0B1F3A]">
+                          {t.stats.succeeded_orders} / {t.stats.total_orders}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Volume encaissé</span>
+                        <strong className="font-mono text-[#0B1F3A]">{formatXaf(t.stats.revenue_xaf)}</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">
+                          {t.role === 'distributor' ? 'Solde disponible' : 'Routage API'}
+                        </span>
+                        {t.role === 'distributor' ? (
+                          <strong className="font-mono text-emerald-700">
+                            {formatXaf(t.stats.available_balance_xaf)}
+                          </strong>
+                        ) : failover ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-800">
+                            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                            Failover principal
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            Clé ({tc?.external_api_key_prefix || 'OK'})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {tc?.failover_active && tc.failover_reason && (
+                      <AlertBanner tone="warning">
+                        Basculement automatique actif : {tc.failover_reason}
+                      </AlertBanner>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

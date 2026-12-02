@@ -1,0 +1,23 @@
+[Unit]
+Description=KLYO SaaS Platform (API + Built Web App + Bots)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/klyo
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=NODE_OPTIONS=--dns-result-order=ipv4first --max-old-space-size=1024
+EnvironmentFile=/var/www/klyo/.env
+ExecStart=/usr/bin/node /var/www/klyo/server.ts
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=klyo
+
+[Install]
+WantedBy=multi-user.target
