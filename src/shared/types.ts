@@ -54,10 +54,12 @@ export interface UserAccount {
   status: AccountStatus;
   parent_user_id: number | null;
   permissions: AdminPermissions;
+  must_change_password?: boolean;
   reseller_profile?: {
     reseller_code: string;
     tier: string;
     pricing_policy: ResellerPricingPolicy;
+    wallet_balance_xaf: number;
     status: AccountStatus;
     created_by: number | null;
   } | null;
@@ -261,7 +263,8 @@ export interface KlyoNotification {
     | 'payment_expired'
     | 'code_available'
     | 'api_incident'
-    | 'plan_unavailable';
+    | 'plan_unavailable'
+    | 'wallet_topup';
   title: string;
   message: string;
   order_ref: string | null;
@@ -436,4 +439,63 @@ export interface ResilienceStatus {
   consecutive_failures: number;
   last_error_code: string | null;
   last_error_at: number | null;
+}
+
+export interface WalletTopupRequestRecord {
+  id: number;
+  request_ref: string;
+  reseller_id: number;
+  reseller_name?: string;
+  reseller_code?: string;
+  reseller_email?: string;
+  tenant_owner_id: number | null;
+  amount_xaf: number;
+  operator: GenyOperatorId;
+  payer_phone: string;
+  transaction_ref: string;
+  note: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: number | null;
+  review_note: string;
+  created_at: number;
+  reviewed_at: number | null;
+}
+
+export interface WalletLedgerEntry {
+  id: number;
+  reseller_id: number;
+  kind: 'topup' | 'order_debit' | 'order_refund' | 'admin_adjustment';
+  amount_xaf: number;
+  balance_after_xaf: number;
+  ref: string;
+  note: string;
+  created_by: number | null;
+  created_at: number;
+}
+
+export interface ExpiringTokenItem {
+  order_ref: string;
+  plan_name: string;
+  customer_name: string;
+  payer_phone: string;
+  code: string;
+  expires_at: number;
+  hours_remaining: number;
+  status_label: 'expiring_soon' | 'recently_expired';
+}
+
+export interface AdminHealthAlert {
+  id: string;
+  severity: 'warning' | 'error';
+  title: string;
+  message: string;
+}
+
+export interface GlobalSearchResultItem {
+  kind: 'order' | 'token' | 'client' | 'reseller' | 'tenant';
+  id: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  target_tab: string;
 }

@@ -23,8 +23,8 @@ import {
   sanitizeCustomerRef,
   validateOperatorForPhone,
 } from '../../src/shared/genyRules.ts';
-import type { KlyoOrder, KlyoPlan, PaymentMode } from '../../src/shared/types.ts';
-import { mapOrderRow, resolveResellerTenantContext } from '../tenantUtils.ts';
+import type { ExpiringTokenItem, KlyoOrder, KlyoPlan, PaymentMode } from '../../src/shared/types.ts';
+import { getAppDownloadsConfig, mapOrderRow, resolveResellerTenantContext } from '../tenantUtils.ts';
 
 const router = Router();
 router.use(requireAuth, requireRole('reseller'));
@@ -68,9 +68,12 @@ router.get('/dashboard', async (req: AuthenticatedRequest, res) => {
   const resellerId = req.user!.id;
   const rows = await db.all<Record<string, unknown>>(
     `SELECT o.*, CASE WHEN t.order_id IS NOT NULL THEN 1 ELSE 0 END as has_token,
-            t.retrieved_at as token_retrieved_at, t.shown_at as token_shown_at
+            t.token_encrypted,
+            t.retrieved_at as token_retrieved_at, t.shown_at as token_shown_at,
+            p.duration_value, p.duration_unit
      FROM orders o
      LEFT JOIN order_tokens t ON t.order_id = o.id
+     LEFT JOIN plans p ON p.geny_plan_id = o.geny_plan_id
      WHERE o.reseller_id = ?
      ORDER BY o.created_at DESC`,
     resellerId
@@ -89,6 +92,17 @@ router.get('/dashboard', async (req: AuthenticatedRequest, res) => {
     estimated_commercial_margin: 0,
   };
 
+  const now = nowSec();
+  const WAT_OFFSET_MS = 3600 * 1000;
+  const watNow = new Date(now * 1000 + WAT_OFFSET_MS);
+  const monthStartSec = Math.floor(
+    (Date.UTC(watNow.getUTCFullYear(), watNow.getUTCMonth(), 1, 0, 0, 0) - WAT_OFFSET_MS) / 1000
+  );
+  let monthlySucceeded = 0;
+
+  const seenExpiringCodes = new Set<string>();
+  const expiringSoon: ExpiringTokenItem[] = [];
+
   for (const r of rows) {
     const st = String(r.status);
     if (st === 'pending') stats.pending += 1;
@@ -103,17 +117,80 @@ router.get('/dashboard', async (req: AuthenticatedRequest, res) => {
         stats.declared_orders_count += 1;
         stats.estimated_commercial_margin += declared - sent;
       }
+
+      const succeededAt = Number(r.succeeded_at || r.created_at || 0);
+      if (succeededAt >= monthStartSec) {
+        monthlySucceeded += 1;
+      }
+
+      if (r.token_encrypted) {
+        let expiresAt: number | null = null;
+        if (r.code_balance_json) {
+          try {
+            const parsedBal = JSON.parse(String(r.code_balance_json)) as Record<string, unknown>;
+            if (typeof parsedBal.expires_at === 'number' && parsedBal.expires_at > 0) {
+              expiresAt = parsedBal.expires_at;
+            }
+          } catch {
+            // ignore
+          }
+        }
+        if (!expiresAt && succeededAt > 0 && r.duration_value) {
+          const dVal = Number(r.duration_value);
+          const dUnit = String(r.duration_unit || 'days');
+          const mult = dUnit === 'hours' ? 3600 : dUnit === 'months' ? 30 * 86400 : 86400;
+          expiresAt = succeededAt + dVal * mult;
+        }
+        if (expiresAt && expiresAt >= now - 86400 && expiresAt <= now + 48 * 3600) {
+          const code = decryptToken(String(r.token_encrypted));
+          if (code && !seenExpiringCodes.has(code)) {
+            seenExpiringCodes.add(code);
+            const hoursRemaining = Math.round((expiresAt - now) / 3600);
+            expiringSoon.push({
+              order_ref: String(r.order_ref),
+              plan_name: String(r.plan_name),
+              customer_name: String(r.payer_name || r.customer_ref || 'Client'),
+              payer_phone: String(r.payer_phone),
+              code,
+              expires_at: expiresAt,
+              hours_remaining: hoursRemaining,
+              status_label: expiresAt >= now ? 'expiring_soon' : 'recently_expired',
+            });
+          }
+        }
+      }
     } else if (st === 'failed') stats.failed += 1;
     else if (st === 'expired') stats.expired += 1;
   }
+
+  expiringSoon.sort((a, b) => a.expires_at - b.expires_at);
 
   const notifications = await db.all<Record<string, unknown>>(
     'SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 15',
     resellerId
   );
 
+  const rpRow = await db.get<{ wallet_balance_xaf: number; reseller_code: string }>(
+    'SELECT wallet_balance_xaf, reseller_code FROM reseller_profiles WHERE user_id = ?',
+    resellerId
+  );
+
+  const tierBadge =
+    monthlySucceeded >= 30
+      ? 'Or'
+      : monthlySucceeded >= 10
+      ? 'Argent'
+      : monthlySucceeded >= 1
+      ? 'Bronze'
+      : 'Démarrage';
+
   res.json({
     stats,
+    wallet_balance_xaf: Number(rpRow?.wallet_balance_xaf || 0),
+    reseller_code: rpRow?.reseller_code || req.user!.reseller_profile?.reseller_code || '',
+    monthly_succeeded: monthlySucceeded,
+    tier_badge: tierBadge,
+    expiring_soon: expiringSoon.slice(0, 8),
     recent_orders: rows.slice(0, 8).map((r) =>
       mapOrderRow(
         r,
@@ -124,6 +201,112 @@ router.get('/dashboard', async (req: AuthenticatedRequest, res) => {
     ),
     notifications,
   });
+});
+
+router.get('/wallet', async (req: AuthenticatedRequest, res) => {
+  const resellerId = req.user!.id;
+  const tenantCtx = await resolveResellerTenantContext(req.user!);
+  const policy = req.user!.reseller_profile?.pricing_policy;
+  const allowWallet = Boolean(policy?.allow_wallet) || tenantCtx.tenantAllowWallet;
+
+  const [rp, requests, ledger, appDownloads, parentRow] = await Promise.all([
+    db.get<{ wallet_balance_xaf: number }>('SELECT wallet_balance_xaf FROM reseller_profiles WHERE user_id = ?', resellerId),
+    db.all<Record<string, unknown>>(
+      'SELECT * FROM wallet_topup_requests WHERE reseller_id = ? ORDER BY created_at DESC LIMIT 50',
+      resellerId
+    ),
+    db.all<Record<string, unknown>>(
+      'SELECT * FROM wallet_ledger WHERE reseller_id = ? ORDER BY created_at DESC LIMIT 60',
+      resellerId
+    ),
+    getAppDownloadsConfig(),
+    req.user!.parent_user_id
+      ? db.get<{ name: string; phone: string }>('SELECT name, phone FROM users WHERE id = ?', req.user!.parent_user_id)
+      : Promise.resolve(undefined),
+  ]);
+
+  res.json({
+    wallet_balance_xaf: Number(rp?.wallet_balance_xaf || 0),
+    allow_wallet: allowWallet,
+    requests,
+    ledger,
+    support_contact: parentRow?.phone || appDownloads.support_whatsapp || '',
+    support_name: parentRow?.name || tenantCtx.tenantBrandName || 'KLYO',
+  });
+});
+
+router.post('/wallet/topup-requests', async (req: AuthenticatedRequest, res) => {
+  const resellerId = req.user!.id;
+  const amount = Math.round(Number(req.body?.amount_xaf || 0));
+  if (!Number.isInteger(amount) || amount < 500 || amount > 5_000_000) {
+    res.status(400).json({
+      error: 'Le montant de recharge doit être compris entre 500 et 5 000 000 FCFA.',
+      code: 'invalid_amount',
+    });
+    return;
+  }
+
+  const operator = String(req.body?.operator || '').trim().toLowerCase();
+  if (operator !== 'mtn' && operator !== 'orange') {
+    res.status(400).json({ error: 'Opérateur Mobile Money invalide (MTN ou Orange requis).', code: 'invalid_operator' });
+    return;
+  }
+
+  const phoneNorm = normalizeCameroonPhone(String(req.body?.payer_phone || ''));
+  if (!phoneNorm.valid) {
+    res.status(400).json({ error: phoneNorm.error, code: 'invalid_phone' });
+    return;
+  }
+
+  const txRef = String(req.body?.transaction_ref || '').trim().slice(0, 80);
+  if (txRef.length < 3) {
+    res.status(400).json({
+      error: 'Saisissez la référence ou l’ID de transaction Mobile Money (ex: MP261203...).',
+      code: 'invalid_request',
+    });
+    return;
+  }
+
+  const note = String(req.body?.note || '').trim().slice(0, 200);
+  const tenantCtx = await resolveResellerTenantContext(req.user!);
+  const now = nowSec();
+  const requestRef = `REQ-${resellerId}-${Date.now().toString(36).toUpperCase()}`;
+
+  const info = await db.run(
+    `INSERT INTO wallet_topup_requests (
+      request_ref, reseller_id, tenant_owner_id, amount_xaf, operator, payer_phone,
+      transaction_ref, note, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+    requestRef,
+    resellerId,
+    tenantCtx.tenantOwnerId,
+    amount,
+    operator,
+    phoneNorm.e164,
+    txRef,
+    note,
+    now
+  );
+
+  await logAudit(resellerId, 'wallet.topup_requested', 'wallet_topup_request', requestRef, {
+    amount_xaf: amount,
+    operator,
+    transaction_ref: txRef,
+  });
+
+  const adminTargetId = req.user!.parent_user_id || null;
+  if (adminTargetId) {
+    await createUserNotification(
+      adminTargetId,
+      'wallet_topup',
+      'Nouvelle demande de recharge Wallet',
+      `${req.user!.name} demande +${amount.toLocaleString('fr-FR')} FCFA (${operator.toUpperCase()} · Réf ${txRef}).`,
+      null
+    );
+  }
+
+  const created = await db.get('SELECT * FROM wallet_topup_requests WHERE id = ?', Number(info.lastInsertRowid));
+  res.status(201).json({ request: created });
 });
 
 router.get('/plans', async (req: AuthenticatedRequest, res) => {
@@ -294,44 +477,121 @@ router.post('/orders', async (req: AuthenticatedRequest, res) => {
   };
 
   const now = nowSec();
-  const existingLocal = await db.get('SELECT id FROM orders WHERE order_ref = ?', orderRef);
-  if (existingLocal) {
-    res.status(409).json({
-      error: 'Cette référence de commande existe déjà. Veuillez utiliser une nouvelle référence.',
-      code: 'idempotency_conflict',
+  let localOrderId = 0;
+
+  try {
+    localOrderId = await db.transaction(async (tx) => {
+      const existingLocal = await tx.get('SELECT id FROM orders WHERE order_ref = ?', orderRef);
+      if (existingLocal) {
+        throw new Error('IDEMPOTENCY_CONFLICT');
+      }
+
+      if (requestedMode === 'wallet') {
+        const debitRes = await tx.run(
+          'UPDATE reseller_profiles SET wallet_balance_xaf = wallet_balance_xaf - ? WHERE user_id = ? AND wallet_balance_xaf >= ?',
+          priceCheck.customerPrice,
+          resellerId,
+          priceCheck.customerPrice
+        );
+        if (debitRes.changes === 0) {
+          throw new Error('INSUFFICIENT_WALLET');
+        }
+        const balRow = await tx.get<{ wallet_balance_xaf: number }>(
+          'SELECT wallet_balance_xaf FROM reseller_profiles WHERE user_id = ?',
+          resellerId
+        );
+        await tx.run(
+          `INSERT INTO wallet_ledger (reseller_id, kind, amount_xaf, balance_after_xaf, ref, note, created_by, created_at)
+           VALUES (?, 'order_debit', ?, ?, ?, ?, ?, ?)`,
+          resellerId,
+          -priceCheck.customerPrice,
+          Number(balRow?.wallet_balance_xaf || 0),
+          orderRef,
+          `Achat Wallet · ${plan.name}`,
+          resellerId,
+          now
+        );
+      }
+
+      const insertResult = await tx.run(
+        `INSERT INTO orders (
+          order_ref, reseller_id, tenant_owner_id, geny_plan_id, plan_name, mode, payer_phone, operator,
+          payer_name, customer_ref, topup_code, wholesale_price, customer_price_sent_to_geny,
+          reseller_declared_sale_price, geny_margin, tenant_margin, failover_used, currency, status, final,
+          request_payload_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'XAF', 'pending', 0, ?, ?, ?)`,
+        orderRef,
+        resellerId,
+        tenantCtx.tenantOwnerId,
+        plan.geny_plan_id,
+        plan.name,
+        requestedMode,
+        phoneNorm.e164,
+        operator,
+        payerName,
+        customerRef,
+        topupCode,
+        plan.wholesale_price,
+        priceCheck.customerPrice,
+        declaredPrice,
+        priceCheck.genyMargin,
+        tenantMargin,
+        JSON.stringify(genyPayload),
+        now,
+        now
+      );
+      return Number(insertResult.lastInsertRowid);
     });
-    return;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg === 'IDEMPOTENCY_CONFLICT') {
+      res.status(409).json({
+        error: 'Cette référence de commande existe déjà. Veuillez utiliser une nouvelle référence.',
+        code: 'idempotency_conflict',
+      });
+      return;
+    }
+    if (msg === 'INSUFFICIENT_WALLET') {
+      res.status(422).json({
+        error: 'Solde Wallet KLYO insuffisant pour ce forfait. Effectuez une demande de recharge dans Mon Wallet.',
+        code: 'insufficient_wallet_balance',
+      });
+      return;
+    }
+    throw err;
   }
 
-  const insertResult = await db.run(
-    `INSERT INTO orders (
-      order_ref, reseller_id, tenant_owner_id, geny_plan_id, plan_name, mode, payer_phone, operator,
-      payer_name, customer_ref, topup_code, wholesale_price, customer_price_sent_to_geny,
-      reseller_declared_sale_price, geny_margin, tenant_margin, failover_used, currency, status, final,
-      request_payload_json, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'XAF', 'pending', 0, ?, ?, ?)`,
-    orderRef,
-    resellerId,
-    tenantCtx.tenantOwnerId,
-    plan.geny_plan_id,
-    plan.name,
-    requestedMode,
-    phoneNorm.e164,
-    operator,
-    payerName,
-    customerRef,
-    topupCode,
-    plan.wholesale_price,
-    priceCheck.customerPrice,
-    declaredPrice,
-    priceCheck.genyMargin,
-    tenantMargin,
-    JSON.stringify(genyPayload),
-    now,
-    now
-  );
+  const refundWalletIfNeeded = async (reason: string): Promise<void> => {
+    if (requestedMode !== 'wallet') return;
+    await db.transaction(async (tx) => {
+      const alreadyRefunded = await tx.get<{ id: number }>(
+        "SELECT id FROM wallet_ledger WHERE reseller_id = ? AND kind = 'order_refund' AND ref = ?",
+        resellerId,
+        orderRef
+      );
+      if (alreadyRefunded) return;
+      await tx.run(
+        'UPDATE reseller_profiles SET wallet_balance_xaf = wallet_balance_xaf + ? WHERE user_id = ?',
+        priceCheck.customerPrice,
+        resellerId
+      );
+      const balRow = await tx.get<{ wallet_balance_xaf: number }>(
+        'SELECT wallet_balance_xaf FROM reseller_profiles WHERE user_id = ?',
+        resellerId
+      );
+      await tx.run(
+        `INSERT INTO wallet_ledger (reseller_id, kind, amount_xaf, balance_after_xaf, ref, note, created_by, created_at)
+         VALUES (?, 'order_refund', ?, ?, ?, ?, NULL, ?)`,
+        resellerId,
+        priceCheck.customerPrice,
+        Number(balRow?.wallet_balance_xaf || 0),
+        orderRef,
+        reason,
+        nowSec()
+      );
+    });
+  };
 
-  const localOrderId = Number(insertResult.lastInsertRowid);
   await logAudit(resellerId, 'order.created', 'order', orderRef, {
     plan_id: plan.geny_plan_id,
     mode: requestedMode,
@@ -363,6 +623,7 @@ router.post('/orders', async (req: AuthenticatedRequest, res) => {
       nowSec(),
       localOrderId
     );
+    await refundWalletIfNeeded('Remboursement automatique · paiement refusé');
 
     await createUserNotification(
       resellerId,
@@ -409,6 +670,7 @@ router.post('/orders', async (req: AuthenticatedRequest, res) => {
       'invalid_request',
     ]);
     if (genyRes.errorCode && nonConsumingCodes.has(genyRes.errorCode)) {
+      await refundWalletIfNeeded(`Remboursement automatique · ${genyRes.errorCode}`);
       await db.run('DELETE FROM orders WHERE id = ?', localOrderId);
       res.status(genyRes.status).json({
         error: genyRes.errorMessage || 'La demande n’a pas pu être créée chez Geny.',

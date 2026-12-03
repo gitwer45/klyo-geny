@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   Download,
   Eye,
   EyeOff,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiFetch, ApiError, setAuthToken } from '../api/client';
+import { getSameOriginDownloadPath, triggerInPageDownload, type ClientDownloadKind } from '../shared/downloadClient';
 import type { AppDownloadsConfig, UserAccount } from '../shared/types';
 import klyoNetworkHero from '../assets/images/klyo_network_hero_1796252654031.jpg';
 import { KlyoLogo, OperatorMark } from './common/KlyoLogo';
@@ -73,6 +73,18 @@ export function AuthScreen({ claimed, envAdminConfigured, onAuthenticated }: Aut
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [downloadingKind, setDownloadingKind] = useState<ClientDownloadKind | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleInPageDownload(kind: ClientDownloadKind, version?: string) {
+    setDownloadError(null);
+    setDownloadingKind(kind);
+    const res = await triggerInPageDownload(kind, version);
+    setDownloadingKind(null);
+    if (!res.ok) {
+      setDownloadError(res.error);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -169,12 +181,15 @@ export function AuthScreen({ claimed, envAdminConfigured, onAuthenticated }: Aut
             </a>
             {appsConfig?.guide_pdf_url && (
               <a
-                href={appsConfig.guide_pdf_url}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={getSameOriginDownloadPath('guide')}
+                download="KLYO-Guide.pdf"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void handleInPageDownload('guide');
+                }}
                 className="hover:text-[#0B1F3A] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
-                Guide PDF
+                {downloadingKind === 'guide' ? 'Téléchargement…' : 'Guide PDF'}
               </a>
             )}
             <a
@@ -298,48 +313,68 @@ export function AuthScreen({ claimed, envAdminConfigured, onAuthenticated }: Aut
                 <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">APK · EXE · PDF</span>
               </div>
 
+              {downloadError && <AlertBanner tone="error">{downloadError}</AlertBanner>}
+
               {hasApps && appsConfig ? (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                   {appsConfig.android_apk_url && (
                     <a
-                      href={appsConfig.android_apk_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={getSameOriginDownloadPath('android')}
+                      download
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void handleInPageDownload('android', appsConfig.android_apk_version);
+                      }}
                       className="py-2.5 flex items-center justify-between gap-2 text-[#0B1F3A] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 font-medium">
                         <Smartphone className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                         Android (APK{appsConfig.android_apk_version ? ` ${appsConfig.android_apk_version}` : ''})
                       </span>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 shrink-0">
+                        {downloadingKind === 'android' ? 'Préparation…' : 'Télécharger'}
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
                     </a>
                   )}
                   {appsConfig.windows_exe_url && (
                     <a
-                      href={appsConfig.windows_exe_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={getSameOriginDownloadPath('windows')}
+                      download
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void handleInPageDownload('windows', appsConfig.windows_exe_version);
+                      }}
                       className="py-2.5 flex items-center justify-between gap-2 text-[#0B1F3A] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 font-medium">
                         <Monitor className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                         Windows (EXE{appsConfig.windows_exe_version ? ` ${appsConfig.windows_exe_version}` : ''})
                       </span>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 shrink-0">
+                        {downloadingKind === 'windows' ? 'Préparation…' : 'Télécharger'}
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
                     </a>
                   )}
                   {appsConfig.guide_pdf_url && (
                     <a
-                      href={appsConfig.guide_pdf_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={getSameOriginDownloadPath('guide')}
+                      download
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void handleInPageDownload('guide');
+                      }}
                       className="py-2.5 flex items-center justify-between gap-2 text-[#0B1F3A] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 font-medium">
                         <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                         Guide d’utilisation (PDF)
                       </span>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 shrink-0">
+                        {downloadingKind === 'guide' ? 'Préparation…' : 'Télécharger'}
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
                     </a>
                   )}
                 </div>

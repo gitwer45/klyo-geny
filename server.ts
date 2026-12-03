@@ -11,6 +11,9 @@ import tenantsRoutes from './server/routes/tenants.ts';
 import payoutsRoutes from './server/routes/payouts.ts';
 import automationRoutes from './server/routes/automation.ts';
 import partnerApiRoutes from './server/routes/partnerApi.ts';
+import publicShopRoutes from './server/routes/publicShop.ts';
+import searchRoutes from './server/routes/search.ts';
+import downloadsRoutes, { syncAppVersionsFromUpstream, warmDownloadsCache } from './server/routes/downloads.ts';
 import { requireAuth } from './server/security.ts';
 import { getAppDownloadsConfig } from './server/tenantUtils.ts';
 import { startGenyPollingWorker, syncPlansFromGeny } from './server/genyClient.ts';
@@ -36,17 +39,30 @@ async function startServer() {
   app.use('/api/payouts', payoutsRoutes);
   app.use('/api/automation', automationRoutes);
   app.use('/api/v1/partner', partnerApiRoutes);
+  app.use('/api/public/shop', publicShopRoutes);
+  app.use('/api/search', searchRoutes);
+  app.use('/api/downloads', downloadsRoutes);
   app.use('/api/webhooks', webhookRoutes);
   app.use('/api/events', eventsRoutes);
 
   app.get('/api/public/portal-info', async (_req, res) => {
+    void syncAppVersionsFromUpstream({ warmFiles: true });
     const appDownloads = await getAppDownloadsConfig();
     res.json({ app_downloads: appDownloads });
   });
 
-  app.get('/api/app-downloads', requireAuth, async (_req, res) => {
-    const appDownloads = await getAppDownloadsConfig();
-    res.json({ app_downloads: appDownloads });
+  app.get('/api/app-downloads', requireAuth, async (req, res) => {
+    const force = req.query.refresh === '1' || req.query.refresh === 'true';
+    if (force) {
+      const appDownloads = await syncAppVersionsFromUpstream({ force: true, warmFiles: true });
+      res.json({ app_downloads: appDownloads });
+      return;
+    }
+    const synced = await Promise.race([
+      syncAppVersionsFromUpstream({ warmFiles: true }),
+      getAppDownloadsConfig().then((cfg) => new Promise<typeof cfg>((resolve) => setTimeout(() => resolve(cfg), 2500))),
+    ]);
+    res.json({ app_downloads: synced });
   });
 
   app.get('/api/health', (_req, res) => {
@@ -110,6 +126,12 @@ self.addEventListener('activate', (event) => {
     await syncPlansFromGeny().catch(() => undefined);
     startGenyPollingWorker();
     startTelegramBotWorker();
+    setTimeout(() => {
+      void warmDownloadsCache();
+    }, 4000).unref();
+    setInterval(() => {
+      void syncAppVersionsFromUpstream({ force: true, warmFiles: true });
+    }, 15 * 60 * 1000).unref();
   });
 }
 

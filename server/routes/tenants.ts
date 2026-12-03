@@ -3,6 +3,7 @@ import { db, nowSec } from '../db.ts';
 import {
   encryptToken,
   FULL_ADMIN_PERMISSIONS,
+  generateUniqueRandomPassword,
   hashPassword,
   hydrateUserAccount,
   logAudit,
@@ -86,7 +87,12 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
   const brandName = String(req.body?.brand_name || name).trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
   const phone = String(req.body?.phone || '').trim();
-  const password = String(req.body?.password || '');
+  const rawPassword = String(req.body?.password || '').trim();
+  if (rawPassword && rawPassword.length < 8) {
+    res.status(400).json({ error: 'Mot de passe de 8 caractères minimum requis.', code: 'invalid_password' });
+    return;
+  }
+  const password = rawPassword || generateUniqueRandomPassword(12);
   const markupXaf = Math.max(0, Math.round(Number(req.body?.markup_xaf || 0)));
   const allowWallet = Boolean(req.body?.allow_wallet);
   const forcePrimary = Boolean(req.body?.force_primary_api);
@@ -97,10 +103,6 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
 
   if (!name || !email || !email.includes('@')) {
     res.status(400).json({ error: 'Nom et adresse email valides requis.', code: 'invalid_request' });
-    return;
-  }
-  if (!password || password.length < 8) {
-    res.status(400).json({ error: 'Mot de passe de 8 caractères minimum requis.', code: 'invalid_password' });
     return;
   }
   if (tenantType === 'partner_admin' && !externalApiKey) {
@@ -118,9 +120,10 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
 
   const now = nowSec();
   const parentId = req.user!.id;
+  const mustChangePassword = rawPassword ? 0 : 1;
   const info = await db.run(
-    `INSERT INTO users (name, email, phone, password_hash, role, status, parent_user_id, permissions_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
+    `INSERT INTO users (name, email, phone, password_hash, role, status, parent_user_id, permissions_json, must_change_password, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
     name,
     email,
     phone,
@@ -128,6 +131,7 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
     tenantType,
     parentId,
     JSON.stringify(FULL_ADMIN_PERMISSIONS),
+    mustChangePassword,
     now,
     now
   );
@@ -166,7 +170,42 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
   });
 
   const row = (await db.get<Record<string, unknown>>('SELECT * FROM users WHERE id = ?', userId))!;
-  res.status(201).json({ tenant: await hydrateUserAccount(row) });
+  res.status(201).json({
+    tenant: await hydrateUserAccount(row),
+    generated_password: password,
+  });
+});
+
+router.post('/:id/reset-password', async (req: AuthenticatedRequest, res) => {
+  const targetId = Number(req.params.id);
+  const existing = await db.get<Record<string, unknown>>(
+    "SELECT * FROM users WHERE id = ? AND role IN ('partner_admin', 'distributor')",
+    targetId
+  );
+  if (!existing) {
+    res.status(404).json({ error: 'Espace partenaire/distributeur introuvable.', code: 'not_found' });
+    return;
+  }
+  if (req.user!.role !== 'super_admin' && Number(existing.parent_user_id) !== req.user!.id) {
+    res.status(403).json({ error: 'Accès refusé à ce distributeur.', code: 'forbidden' });
+    return;
+  }
+
+  const newPassword = generateUniqueRandomPassword(12);
+  await db.run(
+    'UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = ? WHERE id = ?',
+    hashPassword(newPassword),
+    nowSec(),
+    targetId
+  );
+  await logAudit(req.user!.id, 'tenant.password_reset', 'user', String(targetId), { email: String(existing.email) });
+
+  res.json({
+    tenant_id: targetId,
+    email: String(existing.email),
+    name: String(existing.name),
+    generated_password: newPassword,
+  });
 });
 
 router.put('/:id', async (req: AuthenticatedRequest, res) => {

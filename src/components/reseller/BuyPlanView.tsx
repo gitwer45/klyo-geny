@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, CheckCircle2, Clock, Copy, Search, Wallet, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiFetch, ApiError } from '../../api/client';
+import { notifyBrowserPaymentConfirmed, playPaymentConfirmedChime } from '../../shared/notifyAudio';
 import {
   computeEffectiveGenyPrice,
   detectOperatorFromPhone,
@@ -36,8 +37,12 @@ interface PlanWithPrice extends KlyoPlan {
 
 interface BuyPlanViewProps {
   defaultPhone?: string;
+  walletBalanceXaf?: number;
   preselectedCustomer?: ResellerCustomer | null;
   onClearPreselectedCustomer?: () => void;
+  preselectedTopupCode?: string | null;
+  onClearPreselectedTopupCode?: () => void;
+  onRefreshUser?: () => void;
   lastRealtimeEvent?: KlyoRealtimeEvent | null;
 }
 
@@ -51,8 +56,12 @@ const CATEGORY_TABS: Array<{ id: PlanCategoryFilter; label: string }> = [
 
 export function BuyPlanView({
   defaultPhone,
+  walletBalanceXaf = 0,
   preselectedCustomer,
   onClearPreselectedCustomer,
+  preselectedTopupCode,
+  onClearPreselectedTopupCode,
+  onRefreshUser,
   lastRealtimeEvent,
 }: BuyPlanViewProps) {
   const [plans, setPlans] = useState<PlanWithPrice[]>([]);
@@ -87,6 +96,7 @@ export function BuyPlanView({
   const [otpError, setOtpError] = useState<string | null>(null);
   const [tokenRecord, setTokenRecord] = useState<DecryptedTokenRecord | null>(null);
   const [copied, setCopied] = useState(false);
+  const chimedOrderRef = useRef<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -118,6 +128,23 @@ export function BuyPlanView({
     setCustomerRef(sanitizeCustomerRef(preselectedCustomer.full_name));
     onClearPreselectedCustomer?.();
   }, [preselectedCustomer, onClearPreselectedCustomer]);
+
+  useEffect(() => {
+    if (!preselectedTopupCode) return;
+    setPurchaseIntent('topup');
+    setTopupCode(preselectedTopupCode);
+    setLookupResult(null);
+    setLookupError(null);
+    onClearPreselectedTopupCode?.();
+  }, [preselectedTopupCode, onClearPreselectedTopupCode]);
+
+  useEffect(() => {
+    if (tokenRecord && activeOrder && chimedOrderRef.current !== activeOrder.order_ref) {
+      chimedOrderRef.current = activeOrder.order_ref;
+      playPaymentConfirmedChime();
+      notifyBrowserPaymentConfirmed('Paiement KLYO confirmé', `Code ${tokenRecord.plan_name} prêt : ${tokenRecord.code}`);
+    }
+  }, [tokenRecord, activeOrder]);
 
   const filteredPlans = filterPlansByCategory(plans, category);
   const selectedPlan = plans.find((p) => p.geny_plan_id === selectedPlanId) || null;
@@ -165,9 +192,15 @@ export function BuyPlanView({
 
   useEffect(() => {
     if (!activeOrder || activeOrder.status !== 'pending') return;
+    const startTime = Date.now();
+    const maxDurationMs = 5 * 60 * 1000; // 5 minutes max automatic waiting
     const timer = setInterval(() => {
+      if (Date.now() - startTime > maxDurationMs) {
+        clearInterval(timer);
+        return;
+      }
       syncActiveOrderFromServer(activeOrder.order_ref);
-    }, 5000);
+    }, 4000);
     return () => clearInterval(timer);
   }, [activeOrder, syncActiveOrderFromServer]);
 
@@ -248,6 +281,9 @@ export function BuyPlanView({
         body,
       });
       setActiveOrder(res.order);
+      if (paymentMode === 'wallet') {
+        onRefreshUser?.();
+      }
 
       if (res.order.status === 'succeeded' && res.order.has_token) {
         const tok = await apiFetch<DecryptedTokenRecord>(
@@ -440,7 +476,7 @@ export function BuyPlanView({
                         )}
                         <span className="relative z-10 inline-flex items-center gap-1.5">
                           {m === 'wallet' && <Wallet className="w-3.5 h-3.5" aria-hidden="true" />}
-                          {m === 'direct' ? 'Mobile Money Direct' : 'Wallet'}
+                          {m === 'direct' ? 'Mobile Money Direct' : `Wallet (${formatXaf(walletBalanceXaf)})`}
                         </span>
                       </button>
                     );
@@ -992,7 +1028,7 @@ export function BuyPlanView({
                 {activeOrder.status === 'pending' && !activeOrder.requires_otp && (
                   <AlertBanner tone="warning">
                     <p className="font-semibold">Validation attendue sur {activeOrder.payer_phone}</p>
-                    <p className="mt-0.5">Confirmez la demande USSD sur votre téléphone.</p>
+                    <p className="mt-0.5">Confirmez la demande USSD. Le code s'affichera automatiquement ici en 1 étape (vérification auto pendant 5 min max).</p>
                   </AlertBanner>
                 )}
 

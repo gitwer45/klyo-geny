@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Activity, AlertTriangle, Building2, CheckCircle2 } from 'lucide-react';
+import { Activity, AlertTriangle, Building2, Check, CheckCircle2, Copy, ExternalLink, KeyRound, ShieldCheck } from 'lucide-react';
 import { apiFetch, ApiError } from '../../api/client';
+import { buildWhatsAppShareUrl } from '../../shared/genyRules';
 import type { UserAccount } from '../../shared/types';
 import { AccountStatusLabel, formatXaf } from '../common/StatusBadge';
 import { AlertBanner, EmptyState, PageBanner, RefreshButton, TableSkeleton } from '../common/SurfacePrimitives';
@@ -29,13 +30,22 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
   const [brandName, setBrandName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
   const [markupXaf, setMarkupXaf] = useState('0');
   const [allowWallet, setAllowWallet] = useState(false);
   const [externalBaseUrl, setExternalBaseUrl] = useState('https://geny.pagnol.xyz/api/v1/partner');
   const [externalApiKey, setExternalApiKey] = useState('');
   const [externalPayoutKey, setExternalPayoutKey] = useState('');
   const [saving, setSaving] = useState(false);
+  const [resettingId, setResettingId] = useState<number | null>(null);
+  const [generatedCredentials, setGeneratedCredentials] = useState<{
+    name: string;
+    roleLabel: string;
+    email: string;
+    phone?: string;
+    password: string;
+    actionLabel: string;
+  } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -59,18 +69,18 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
     setFeedback(null);
     setSaving(true);
     try {
-      await apiFetch('/api/tenants', {
+      const effectiveType = isSuper ? tenantType : 'distributor';
+      const res = await apiFetch<{ tenant: UserAccount; generated_password: string }>('/api/tenants', {
         method: 'POST',
         body: {
-          tenant_type: isSuper ? tenantType : 'distributor',
+          tenant_type: effectiveType,
           name,
           brand_name: brandName || name,
           email,
           phone,
-          password,
           markup_xaf: Number(markupXaf || 0),
           allow_wallet: allowWallet,
-          ...(tenantType === 'partner_admin' && isSuper
+          ...(effectiveType === 'partner_admin'
             ? {
                 external_base_url: externalBaseUrl,
                 external_api_key: externalApiKey,
@@ -79,11 +89,19 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
             : {}),
         },
       });
+      setGeneratedCredentials({
+        name: res.tenant.tenant_config?.brand_name || res.tenant.name,
+        roleLabel: res.tenant.role === 'partner_admin' ? 'Partenaire API' : 'Distributeur',
+        email: res.tenant.email,
+        phone: res.tenant.phone,
+        password: res.generated_password,
+        actionLabel: 'Espace créé avec mot de passe unique',
+      });
+      setCopiedCreds(false);
       setName('');
       setBrandName('');
       setEmail('');
       setPhone('');
-      setPassword('');
       setExternalApiKey('');
       setExternalPayoutKey('');
       setFeedback('Espace partenaire/distributeur créé avec succès.');
@@ -93,6 +111,52 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleResetPassword(t: TenantWithStats) {
+    setError(null);
+    setFeedback(null);
+    setResettingId(t.id);
+    try {
+      const res = await apiFetch<{ email: string; name: string; generated_password: string }>(
+        `/api/tenants/${t.id}/reset-password`,
+        { method: 'POST' }
+      );
+      setGeneratedCredentials({
+        name: t.tenant_config?.brand_name || res.name,
+        roleLabel: t.role === 'partner_admin' ? 'Partenaire API' : 'Distributeur',
+        email: res.email,
+        phone: t.phone,
+        password: res.generated_password,
+        actionLabel: 'Nouveau mot de passe unique généré',
+      });
+      setCopiedCreds(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Réinitialisation impossible.');
+    } finally {
+      setResettingId(null);
+    }
+  }
+
+  function buildCredsMessage() {
+    if (!generatedCredentials) return '';
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return [
+      `Bonjour, voici vos accès KLYO ${generatedCredentials.roleLabel} (${generatedCredentials.name}) :`,
+      origin ? `Portail : ${origin}` : '',
+      `Email : ${generatedCredentials.email}`,
+      `Mot de passe temporaire : ${generatedCredentials.password}`,
+      `Vous devrez choisir votre propre mot de passe à la première connexion.`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  async function copyCredentials() {
+    if (!generatedCredentials) return;
+    await navigator.clipboard.writeText(buildCredsMessage());
+    setCopiedCreds(true);
+    setTimeout(() => setCopiedCreds(false), 2000);
   }
 
   async function toggleStatus(t: TenantWithStats) {
@@ -148,6 +212,57 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
       />
 
       {feedback && <AlertBanner tone="success">{feedback}</AlertBanner>}
+      {generatedCredentials && (
+        <AlertBanner tone="success">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="font-semibold">
+                {generatedCredentials.actionLabel} — {generatedCredentials.name} ({generatedCredentials.roleLabel})
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <span>
+                  Email : <code className="font-mono font-semibold">{generatedCredentials.email}</code>
+                </span>
+                <span>
+                  Mot de passe unique :{' '}
+                  <code className="font-mono font-bold px-2 py-0.5 rounded bg-white/80 dark:bg-[#0B1221] border border-emerald-200 dark:border-emerald-800">
+                    {generatedCredentials.password}
+                  </code>
+                </span>
+              </div>
+              <p className="text-[11px] opacity-85">
+                Copiez ce mot de passe maintenant pour le transmettre au responsable (affiché une seule fois).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={copyCredentials}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+              >
+                {copiedCreds ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCreds ? 'Copié' : 'Copier les accès'}
+              </button>
+              <a
+                href={buildWhatsAppShareUrl(buildCredsMessage(), generatedCredentials.phone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0B1F3A] dark:bg-[#2563EB] text-white hover:opacity-90 transition-opacity"
+              >
+                WhatsApp
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setGeneratedCredentials(null)}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-emerald-200/50 dark:hover:bg-emerald-900/40 transition-colors"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </AlertBanner>
+      )}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -245,19 +360,11 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="ten-pass" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Mot de passe initial (8+ car.)
-            </label>
-            <input
-              id="ten-pass"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="klyo-input"
-            />
+          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#152036] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+            <ShieldCheck className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Un <strong>mot de passe aléatoire unique</strong> (12 caractères) est généré automatiquement pour chaque distributeur ou partenaire.
+            </span>
           </div>
 
           {isSuper && tenantType === 'partner_admin' && (
@@ -382,6 +489,15 @@ export function TenantsView({ currentUserRole }: { currentUserRole: string }) {
                             </button>
                           </>
                         )}
+                        <button
+                          type="button"
+                          disabled={resettingId === t.id}
+                          onClick={() => handleResetPassword(t)}
+                          className="klyo-btn-secondary !min-h-[34px] !px-2.5"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+                          {resettingId === t.id ? 'Génération…' : 'Nouveau MdP'}
+                        </button>
                         <button
                           type="button"
                           onClick={() => toggleStatus(t)}

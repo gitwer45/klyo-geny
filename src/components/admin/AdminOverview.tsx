@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Coins, ShieldCheck, ShoppingCart, TrendingUp, Users } from 'lucide-react';
+import { Activity, Award, Coins, ShieldCheck, ShoppingCart, TrendingUp, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { apiFetch, ApiError } from '../../api/client';
 import type {
+  AdminHealthAlert,
   GenyAccountSummary,
   GenySyncLogRecord,
   KlyoRealtimeEvent,
@@ -39,6 +40,16 @@ interface OverviewResponse {
     today_margin_xaf?: number;
   };
   daily_7d?: DailyActivityPoint[];
+  health_alerts?: AdminHealthAlert[];
+  top_resellers?: Array<{
+    reseller_id: number;
+    name: string;
+    reseller_code: string;
+    succeeded_orders: number;
+    volume_xaf: number;
+    tier_badge: 'Or' | 'Argent' | 'Bronze';
+  }>;
+  pending_wallet_requests?: number;
   geny_account: GenyAccountSummary | null;
   distributor_balance_xaf?: number;
   integration: {
@@ -110,6 +121,8 @@ export function AdminOverview({
     resellers,
     summary,
     daily_7d = [],
+    health_alerts = [],
+    top_resellers = [],
     geny_account,
     distributor_balance_xaf = 0,
     integration,
@@ -132,6 +145,17 @@ export function AdminOverview({
             Catalogue servi depuis le cache disque ({resilience.catalog_cache_plans_count} forfaits). Reprise automatique dès rétablissement.
           </p>
         </AlertBanner>
+      )}
+
+      {health_alerts.length > 0 && (
+        <div className="space-y-2.5">
+          {health_alerts.map((alert) => (
+            <AlertBanner key={alert.id} tone={alert.severity}>
+              <p className="font-semibold">{alert.title}</p>
+              <p className="mt-0.5">{alert.message}</p>
+            </AlertBanner>
+          ))}
+        </div>
       )}
 
       {/* KPI Band */}
@@ -320,6 +344,56 @@ export function AdminOverview({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Top Resellers Monthly Leaderboard */}
+      <section className="klyo-panel overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <h2 className="font-display text-sm font-semibold text-[#0B1F3A] dark:text-white">
+              Classement mensuel des revendeurs
+            </h2>
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Or ≥ 30 · Argent ≥ 10 · Bronze ≥ 1</span>
+        </div>
+        {top_resellers.length === 0 ? (
+          <EmptyState title="Aucune vente ce mois-ci" description="Les meilleurs revendeurs du mois apparaîtront ici." />
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            {top_resellers.map((tr, idx) => (
+              <div key={tr.reseller_id} className="px-5 py-3 flex items-center justify-between gap-4 text-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-6 h-6 rounded-lg bg-[#EFF4FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-400 font-mono font-bold flex items-center justify-center shrink-0">
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#0B1F3A] dark:text-white truncate">{tr.name}</p>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {tr.reseller_code} · {tr.succeeded_orders} vente(s)
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                      tr.tier_badge === 'Or'
+                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                        : tr.tier_badge === 'Argent'
+                        ? 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
+                        : 'bg-orange-100 text-orange-900 dark:bg-orange-950/50 dark:text-orange-300'
+                    }`}
+                  >
+                    Palier {tr.tier_badge}
+                  </span>
+                  <span className="font-mono font-bold text-[#0B1F3A] dark:text-white tabular-nums">
+                    {formatXaf(tr.volume_xaf)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Recent Webhooks & Geny Sync Calls */}

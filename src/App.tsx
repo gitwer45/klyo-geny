@@ -31,6 +31,10 @@ import { ResellerTokensView } from './components/reseller/ResellerTokensView';
 import { ResellerClientsView } from './components/reseller/ResellerClientsView';
 import { ResellerStatsView } from './components/reseller/ResellerStatsView';
 import { ResellerProfileView } from './components/reseller/ResellerProfileView';
+import { ResellerWalletView } from './components/reseller/ResellerWalletView';
+import { AdminWalletView } from './components/admin/AdminWalletView';
+import { ForcePasswordChangeScreen } from './components/common/ForcePasswordChangeScreen';
+import { PublicShopView } from './components/public/PublicShopView';
 
 export default function App() {
   const [bootLoading, setBootLoading] = useState(true);
@@ -42,8 +46,17 @@ export default function App() {
   const [notifications, setNotifications] = useState<KlyoNotification[]>([]);
   const [lastRealtimeEvent, setLastRealtimeEvent] = useState<KlyoRealtimeEvent | null>(null);
   const [preselectedCustomer, setPreselectedCustomer] = useState<ResellerCustomer | null>(null);
+  const [preselectedTopupCode, setPreselectedTopupCode] = useState<string | null>(null);
+
+  const publicShopMatch =
+    typeof window !== 'undefined' ? window.location.pathname.match(/^\/buy\/([A-Za-z0-9_-]+)\/?$/) : null;
+  const publicShopCode = publicShopMatch ? publicShopMatch[1] : null;
 
   useEffect(() => {
+    if (publicShopCode) {
+      setBootLoading(false);
+      return;
+    }
     async function init() {
       try {
         const status = await apiFetch<{ claimed: boolean; env_admin_configured: boolean }>(
@@ -63,7 +76,7 @@ export default function App() {
       }
     }
     init();
-  }, []);
+  }, [publicShopCode]);
 
   useEffect(() => {
     if (!user) return;
@@ -124,6 +137,24 @@ export default function App() {
     }
   }
 
+  async function refreshCurrentUser() {
+    if (!getAuthToken()) return;
+    try {
+      const me = await apiFetch<{ user: UserAccount }>('/api/auth/me');
+      setUser(me.user);
+    } catch {
+      // ignore
+    }
+  }
+
+  if (publicShopCode) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <PublicShopView resellerCode={publicShopCode} />
+      </MotionConfig>
+    );
+  }
+
   if (bootLoading) {
     return (
       <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#080E1A] flex flex-col items-center justify-center gap-3.5">
@@ -147,6 +178,18 @@ export default function App() {
             const items = getNavItemsForUser(u);
             setActiveTab(items[0].id);
           }}
+        />
+      </MotionConfig>
+    );
+  }
+
+  if (user.must_change_password) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <ForcePasswordChangeScreen
+          user={user}
+          onPasswordChanged={(updatedUser) => setUser(updatedUser)}
+          onLogout={handleLogout}
         />
       </MotionConfig>
     );
@@ -183,11 +226,17 @@ export default function App() {
             <BuyPlanView
               key={refreshKey}
               defaultPhone={user.phone}
+              walletBalanceXaf={user.reseller_profile?.wallet_balance_xaf ?? 0}
               preselectedCustomer={preselectedCustomer}
               onClearPreselectedCustomer={() => setPreselectedCustomer(null)}
+              preselectedTopupCode={preselectedTopupCode}
+              onClearPreselectedTopupCode={() => setPreselectedTopupCode(null)}
+              onRefreshUser={refreshCurrentUser}
               lastRealtimeEvent={lastRealtimeEvent}
             />
           );
+        case 'wallet':
+          return <ResellerWalletView key={refreshKey} onBalanceUpdated={refreshCurrentUser} />;
         case 'orders':
           return <ResellerOrdersView key={refreshKey} lastRealtimeEvent={lastRealtimeEvent} />;
         case 'tokens':
@@ -210,7 +259,17 @@ export default function App() {
           return <ResellerProfileView key={refreshKey} user={user} />;
         case 'dashboard':
         default:
-          return <ResellerDashboard key={refreshKey} onNavigate={setActiveTab} lastRealtimeEvent={lastRealtimeEvent} />;
+          return (
+            <ResellerDashboard
+              key={refreshKey}
+              onNavigate={setActiveTab}
+              onTopupExpiringCode={(code) => {
+                setPreselectedTopupCode(code);
+                setActiveTab('buy');
+              }}
+              lastRealtimeEvent={lastRealtimeEvent}
+            />
+          );
       }
     }
 
@@ -239,6 +298,8 @@ export default function App() {
         );
       case 'ledger':
         return <MarginsLedgerView key={refreshKey} />;
+      case 'wallet':
+        return <AdminWalletView key={refreshKey} />;
       case 'payouts':
         return <PayoutsView key={refreshKey} lastRealtimeEvent={lastRealtimeEvent} />;
       case 'automation':

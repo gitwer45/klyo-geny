@@ -82,9 +82,20 @@ async function sendCatalogMenu(
     ]);
   }
 
+  const appBase = process.env.APP_URL?.trim().replace(/\/+$/, '');
   const linksRow: Array<{ text: string; url: string }> = [];
-  if (apps.android_apk_url) linksRow.push({ text: 'App Android (APK)', url: apps.android_apk_url });
-  if (apps.windows_exe_url) linksRow.push({ text: 'App Windows (EXE)', url: apps.windows_exe_url });
+  if (apps.android_apk_url) {
+    linksRow.push({
+      text: 'App Android (APK)',
+      url: appBase ? `${appBase}/api/downloads/android` : apps.android_apk_url,
+    });
+  }
+  if (apps.windows_exe_url) {
+    linksRow.push({
+      text: 'App Windows (EXE)',
+      url: appBase ? `${appBase}/api/downloads/windows` : apps.windows_exe_url,
+    });
+  }
   if (linksRow.length > 0) keyboard.push(linksRow);
 
   const lines = [

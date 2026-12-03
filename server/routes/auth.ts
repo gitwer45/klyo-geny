@@ -213,9 +213,15 @@ router.post('/change-password', requireAuth, async (req: AuthenticatedRequest, r
   }
 
   const now = nowSec();
-  await db.run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', hashPassword(newPassword), now, req.user!.id);
+  await db.run(
+    'UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?',
+    hashPassword(newPassword),
+    now,
+    req.user!.id
+  );
   await logAudit(req.user!.id, 'auth.password_changed', 'user', String(req.user!.id), {});
-  res.json({ ok: true });
+  const updatedRow = (await db.get<Record<string, unknown>>('SELECT * FROM users WHERE id = ?', req.user!.id))!;
+  res.json({ ok: true, user: await hydrateUserAccount(updatedRow) });
 });
 
 export default router;

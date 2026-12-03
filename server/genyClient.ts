@@ -771,6 +771,45 @@ export async function reconcileOrderFromGeny(orderRef: string): Promise<Record<s
     }
   }
 
+  if (
+    prevStatus !== nextStatus &&
+    String(local.mode || 'direct') === 'wallet' &&
+    prevStatus === 'pending' &&
+    (nextStatus === 'failed' || nextStatus === 'expired')
+  ) {
+    const refundAmount = Number(local.customer_price_sent_to_geny || 0);
+    if (refundAmount > 0) {
+      await db.transaction(async (tx) => {
+        const alreadyRefunded = await tx.get<{ id: number }>(
+          "SELECT id FROM wallet_ledger WHERE reseller_id = ? AND kind = 'order_refund' AND ref = ?",
+          resellerId,
+          orderRef
+        );
+        if (!alreadyRefunded) {
+          await tx.run(
+            'UPDATE reseller_profiles SET wallet_balance_xaf = wallet_balance_xaf + ? WHERE user_id = ?',
+            refundAmount,
+            resellerId
+          );
+          const balRow = await tx.get<{ wallet_balance_xaf: number }>(
+            'SELECT wallet_balance_xaf FROM reseller_profiles WHERE user_id = ?',
+            resellerId
+          );
+          await tx.run(
+            `INSERT INTO wallet_ledger (reseller_id, kind, amount_xaf, balance_after_xaf, ref, note, created_by, created_at)
+             VALUES (?, 'order_refund', ?, ?, ?, ?, NULL, ?)`,
+            resellerId,
+            refundAmount,
+            Number(balRow?.wallet_balance_xaf || 0),
+            orderRef,
+            `Remboursement automatique (${nextStatus})`,
+            now
+          );
+        }
+      });
+    }
+  }
+
   if (prevStatus !== nextStatus) {
     if (nextStatus === 'succeeded') {
       await createUserNotification(

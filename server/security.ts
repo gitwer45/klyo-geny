@@ -19,6 +19,35 @@ function getTokenEncryptionKey(): Buffer {
   return EPHEMERAL_SECRET;
 }
 
+export function generateUniqueRandomPassword(length = 12): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghjkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#%*+-?';
+  const all = upper + lower + digits + symbols;
+  const targetLen = Math.max(10, length);
+
+  const chars: string[] = [
+    upper[crypto.randomInt(upper.length)],
+    lower[crypto.randomInt(lower.length)],
+    digits[crypto.randomInt(digits.length)],
+    symbols[crypto.randomInt(symbols.length)],
+  ];
+
+  while (chars.length < targetLen) {
+    chars.push(all[crypto.randomInt(all.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+
+  return chars.join('');
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -59,6 +88,23 @@ export function decryptToken(payload: string): string | null {
 
 export function hashSessionToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function signPublicShopOrderToken(orderRef: string, resellerCode: string): string {
+  return crypto
+    .createHmac('sha256', getTokenEncryptionKey())
+    .update(`public_shop:${resellerCode.toUpperCase()}:${orderRef}`)
+    .digest('hex');
+}
+
+export function verifyPublicShopOrderToken(orderRef: string, resellerCode: string, token: string): boolean {
+  if (!token || token.length !== 64) return false;
+  const expected = signPublicShopOrderToken(orderRef, resellerCode);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(token, 'hex'));
+  } catch {
+    return false;
+  }
 }
 
 export async function createSession(userId: number, ttlSeconds = 60 * 60 * 12): Promise<string> {
@@ -195,7 +241,7 @@ export async function hydrateUserAccount(row: Record<string, unknown>): Promise<
   let resellerProfile: UserAccount['reseller_profile'] = null;
   if (role === 'reseller') {
     const rp = await db.get<Record<string, unknown>>(
-      'SELECT user_id, reseller_code, tier, pricing_policy_json, status, created_by FROM reseller_profiles WHERE user_id = ?',
+      'SELECT user_id, reseller_code, tier, pricing_policy_json, wallet_balance_xaf, status, created_by FROM reseller_profiles WHERE user_id = ?',
       Number(row.id)
     );
     if (rp) {
@@ -216,6 +262,7 @@ export async function hydrateUserAccount(row: Record<string, unknown>): Promise<
         reseller_code: String(rp.reseller_code),
         tier: String(rp.tier || 'Standard'),
         pricing_policy: policy,
+        wallet_balance_xaf: Number(rp.wallet_balance_xaf || 0),
         status: rp.status as 'active' | 'suspended',
         created_by: rp.created_by ? Number(rp.created_by) : null,
       };
@@ -265,6 +312,7 @@ export async function hydrateUserAccount(row: Record<string, unknown>): Promise<
     status: row.status as 'active' | 'suspended',
     parent_user_id: row.parent_user_id ? Number(row.parent_user_id) : null,
     permissions,
+    must_change_password: Boolean(row.must_change_password),
     reseller_profile: resellerProfile,
     tenant_config: tenantConfig,
     created_at: Number(row.created_at),

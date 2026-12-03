@@ -23,7 +23,10 @@ import {
   Bot,
   Smartphone,
   Activity,
+  Search,
+  Coins,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { KlyoNotification, UserAccount } from '../shared/types';
 import type { RealtimeStreamState } from '../hooks/useKlyoRealtime';
@@ -33,6 +36,7 @@ import { PWAInstallButton } from './common/PWAInstallButton';
 import { OfflineIndicator } from './common/OfflineIndicator';
 import { RefreshButton } from './common/SurfacePrimitives';
 import { ThemeToggle } from './common/ThemeToggle';
+import { GlobalSearchModal } from './common/GlobalSearchModal';
 
 export interface NavItem {
   id: string;
@@ -84,6 +88,15 @@ export function getNavItemsForUser(user: UserAccount): NavItem[] {
         label: user.role === 'distributor' ? 'Trésorerie & Marges' : 'Marges et relevés',
         shortLabel: 'Marges',
         section: 'Finances',
+        icon: Coins,
+      });
+    }
+    if (user.role === 'super_admin' || user.permissions.manage_resellers) {
+      items.push({
+        id: 'wallet',
+        label: 'Wallets & Recharges',
+        shortLabel: 'Wallets',
+        section: 'Finances',
         icon: Wallet,
       });
     }
@@ -120,6 +133,7 @@ export function getNavItemsForUser(user: UserAccount): NavItem[] {
   const resellerItems: NavItem[] = [
     { id: 'dashboard', label: 'Tableau de bord', shortLabel: 'Accueil', section: 'Activité', icon: LayoutDashboard },
     { id: 'buy', label: 'Acheter un forfait', shortLabel: 'Acheter', section: 'Activité', icon: ShoppingCart },
+    { id: 'wallet', label: 'Mon Wallet', shortLabel: 'Wallet', section: 'Activité', icon: Wallet },
     { id: 'orders', label: 'Mes commandes', shortLabel: 'Commandes', section: 'Ventes & Clients', icon: Package },
     { id: 'tokens', label: 'Mes tokens', shortLabel: 'Tokens', section: 'Ventes & Clients', icon: KeyRound },
   ];
@@ -171,7 +185,19 @@ export function AppShell({
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [headerSweeping, setHeaderSweeping] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const activeLabel = navItems.find((item) => item.id === activeTab)?.label || 'Espace';
   const spaceKind =
@@ -257,6 +283,20 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              title="Recherche rapide (Ctrl+K)"
+              aria-label="Recherche rapide"
+              className="inline-flex items-center gap-2 min-h-[38px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1D2B48] text-slate-600 dark:text-slate-300 text-xs font-medium transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Rechercher</span>
+              <kbd className="hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-slate-800 rounded text-slate-500 dark:text-slate-400">
+                Ctrl+K
+              </kbd>
+            </button>
+
             {/* One-tap Light/Dark Switcher */}
             <ThemeToggle />
 
@@ -592,6 +632,11 @@ export function AppShell({
         </button>
       </nav>
       <OfflineIndicator />
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={onSelectTab}
+      />
     </div>
   );
 }

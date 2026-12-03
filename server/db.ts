@@ -31,6 +31,8 @@ const TABLES_WITH_ID = new Set([
   'partner_api_keys',
   'bot_configs',
   'bot_sessions',
+  'wallet_topup_requests',
+  'wallet_ledger',
 ]);
 
 function isPostgresEnvConfigured(): boolean {
@@ -237,6 +239,7 @@ function buildSchemaDdl(engine: DbEngine): string {
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'suspended')),
       parent_user_id ${int} REFERENCES users(id),
       permissions_json TEXT NOT NULL DEFAULT '{}',
+      must_change_password ${int} NOT NULL DEFAULT 0,
       created_at ${big} NOT NULL,
       updated_at ${big} NOT NULL
     );
@@ -254,6 +257,7 @@ function buildSchemaDdl(engine: DbEngine): string {
       reseller_code TEXT NOT NULL UNIQUE,
       tier TEXT NOT NULL DEFAULT 'Standard',
       pricing_policy_json TEXT NOT NULL,
+      wallet_balance_xaf ${big} NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'suspended')),
       created_by ${int} REFERENCES users(id)
     );
@@ -532,11 +536,42 @@ function buildSchemaDdl(engine: DbEngine): string {
       trial ${int} NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS wallet_topup_requests (
+      id ${pk},
+      request_ref TEXT NOT NULL UNIQUE,
+      reseller_id ${int} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tenant_owner_id ${int} REFERENCES users(id),
+      amount_xaf ${big} NOT NULL,
+      operator TEXT NOT NULL CHECK(operator IN ('mtn', 'orange')),
+      payer_phone TEXT NOT NULL,
+      transaction_ref TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
+      reviewed_by ${int} REFERENCES users(id),
+      review_note TEXT NOT NULL DEFAULT '',
+      created_at ${big} NOT NULL,
+      reviewed_at ${big}
+    );
+
+    CREATE TABLE IF NOT EXISTS wallet_ledger (
+      id ${pk},
+      reseller_id ${int} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('topup', 'order_debit', 'order_refund', 'admin_adjustment')),
+      amount_xaf ${big} NOT NULL,
+      balance_after_xaf ${big} NOT NULL,
+      ref TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_by ${int} REFERENCES users(id),
+      created_at ${big} NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_orders_reseller ON orders(reseller_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_tenant ON orders(tenant_owner_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
     CREATE INDEX IF NOT EXISTS idx_payouts_owner ON payouts(owner_user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_wallet_req_reseller ON wallet_topup_requests(reseller_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_wallet_ledger_reseller ON wallet_ledger(reseller_id, created_at DESC);
   `;
 }
 
@@ -581,6 +616,16 @@ async function migrateExistingSqliteIfNeeded(sqlite: DatabaseSync): Promise<void
     }
   }
 
+  const usersColsAll = sqlite.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+  if (usersColsAll.length > 0 && !usersColsAll.some((c) => c.name === 'must_change_password')) {
+    sqlite.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;');
+  }
+
+  const rpCols = sqlite.prepare('PRAGMA table_info(reseller_profiles)').all() as Array<{ name: string }>;
+  if (rpCols.length > 0 && !rpCols.some((c) => c.name === 'wallet_balance_xaf')) {
+    sqlite.exec('ALTER TABLE reseller_profiles ADD COLUMN wallet_balance_xaf INTEGER NOT NULL DEFAULT 0;');
+  }
+
   const sandboxOrderCols = sqlite.prepare('PRAGMA table_info(sandbox_orders)').all() as Array<{ name: string }>;
   if (sandboxOrderCols.length > 0 && !sandboxOrderCols.some((c) => c.name === 'mode')) {
     sqlite.exec("ALTER TABLE sandbox_orders ADD COLUMN mode TEXT NOT NULL DEFAULT 'direct';");
@@ -600,6 +645,8 @@ export async function initDatabase(): Promise<void> {
         const pool = getPgPool();
         await pool.query(buildSchemaDdl('postgresql'));
         await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_user_id INTEGER REFERENCES users(id)');
+        await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password INTEGER NOT NULL DEFAULT 0');
+        await pool.query('ALTER TABLE reseller_profiles ADD COLUMN IF NOT EXISTS wallet_balance_xaf BIGINT NOT NULL DEFAULT 0');
         await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS tenant_owner_id INTEGER REFERENCES users(id)');
         await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS tenant_margin INTEGER NOT NULL DEFAULT 0');
         await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS failover_used INTEGER NOT NULL DEFAULT 0');

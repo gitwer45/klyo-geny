@@ -101,9 +101,9 @@ export async function getAppDownloadsConfig(): Promise<AppDownloadsConfig> {
   );
   const base: AppDownloadsConfig = {
     android_apk_url: 'https://geny.pagnol.xyz/api/v1/app/android.apk',
-    android_apk_version: 'v1.3.8',
+    android_apk_version: 'v1.4.1',
     windows_exe_url: 'https://geny.pagnol.xyz/api/v1/app/windows.exe',
-    windows_exe_version: 'v1.3.8',
+    windows_exe_version: 'v1.4.1',
     guide_pdf_url: 'https://geny.pagnol.xyz/api/v1/guide.pdf',
     support_whatsapp: '',
     support_note: 'Installez l’application adaptée à votre appareil puis saisissez votre code d’accès VPN.',

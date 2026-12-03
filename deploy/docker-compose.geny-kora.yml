@@ -1,0 +1,58 @@
+name: klyo-geny-kora
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: klyo-geny-kora-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: klyo_geny_kora
+      POSTGRES_USER: klyo_kora
+      POSTGRES_PASSWORD: ${KLYO_PG_PASSWORD:?KLYO_PG_PASSWORD must be set in deploy/.env.geny-kora}
+    volumes:
+      - klyo_geny_kora_pgdata:/var/lib/postgresql/data
+    networks:
+      - klyo_geny_kora_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klyo_kora -d klyo_geny_kora"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: klyo-geny-kora-app:latest
+    container_name: klyo-geny-kora-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./.env.geny-kora
+    environment:
+      NODE_ENV: production
+      PORT: "3010"
+      APP_URL: https://geny.kora-app.xyz
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: klyo_geny_kora
+      PGUSER: klyo_kora
+      PGPASSWORD: ${KLYO_PG_PASSWORD:?KLYO_PG_PASSWORD must be set in deploy/.env.geny-kora}
+      PGSSL: "false"
+    ports:
+      - "127.0.0.1:3010:3010"
+    volumes:
+      - klyo_geny_kora_data:/app/data
+    networks:
+      - klyo_geny_kora_net
+
+volumes:
+  klyo_geny_kora_pgdata:
+  klyo_geny_kora_data:
+
+networks:
+  klyo_geny_kora_net:
+    driver: bridge
